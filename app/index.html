@@ -40,7 +40,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;heigh
 
 <div class="card"><h2>COLOURS: PICK THE PART, THEN ADJUST</h2>
 <div class="row" id="tabs"></div>
-<div id="sliders"></div><div class="row"><button class="sm" id="reset">Reset this part</button></div></div>
+<div id="sliders"></div><div class="row"><button class="sm" id="reset">Reset this part</button><button class="sm" id="cpall">Copy these values to cards, widgets and nav bar</button></div></div>
 
 <div class="card"><h2>NAV BAR</h2>
 <div class="note">Top bar colour</div><div class="row" id="bars" style="margin:6px 0 10px"></div>
@@ -160,6 +160,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
   else if(t.parentElement.id==='tabs'){part=t.dataset.p;render()}
   else if(t.parentElement.id==='bars'){p.navStyle=+t.dataset.i;touch();render()}
   else if(t.dataset.d){const o=p.navOrder.split(','),i=+t.dataset.i,j=i+ +t.dataset.d;[o[i],o[j]]=[o[j],o[i]];p.navOrder=o.join(',');touch();render()}
+  else if(t.id==='cpall'){if(['cards','widgets','nav'].includes(part)){['cards','widgets','nav'].forEach(k=>p.sync[k]=p.sync[part].slice());touch();render()}else alert('Pick Cards, Widgets or Nav bar first')}
   else if(t.id==='reset'){if(part==='bg')p.sync.dim=0;else p.sync[part]=DEF_SYNC()[part];touch();render()}
   else if(t.id==='pnew'){const n=(prompt('Name for the new profile (starts with default colours)')||'').trim();if(n&&!doc.profiles[n]){doc.profiles[n]=NEWPROF();doc.active=n;touch();render()}}
   else if(t.id==='pren'){const n=(prompt('New name',doc.active)||'').trim();if(n&&!doc.profiles[n]){doc.profiles[n]=p;delete doc.profiles[doc.active];doc.active=n;touch();render()}}

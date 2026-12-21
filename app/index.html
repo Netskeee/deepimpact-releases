@@ -14,10 +14,10 @@ h1{font-size:18px;letter-spacing:2px;margin:0;color:#5db4ff;font-weight:600}
 .card{padding:12px 14px;margin:10px;background:#0b1a33;border:1px solid #1d3a66;border-radius:12px}
 .card h2{margin:0 0 8px;font-size:13px;letter-spacing:1.5px;color:#8aa3c4;font-weight:600}
 .row{display:flex;gap:8px;flex-wrap:wrap}
-button,select,input[type=text],input[type=password]{font:inherit;color:#eaf3ff;background:#12294d;border:1px solid #2d5a9a;border-radius:10px;padding:9px 12px}
+button,select,input[type=text],input[type=password],input[type=number]{font:inherit;color:#eaf3ff;background:#12294d;border:1px solid #2d5a9a;border-radius:10px;padding:9px 12px}
 button.on{background:#2a6eeb;border-color:#9fd3ff}
 button.sm{padding:6px 10px;font-size:14px}
-.sl{display:flex;align-items:center;gap:10px;margin:10px 0}.sl label{width:96px;font-size:14px}.sl span{width:70px;text-align:right;font-size:13px;color:#8aa3c4}
+.sl{display:flex;align-items:center;gap:10px;margin:10px 0}.sl label{width:96px;font-size:14px}.sl span{width:34px;text-align:left;font-size:12px;color:#8aa3c4}.sl input[type=number]{width:62px;padding:6px 4px;text-align:right;font-size:15px}
 input[type=range]{flex:1;-webkit-appearance:none;appearance:none;height:16px;border-radius:8px;border:1px solid #ffffff55;outline:0}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#eaf3ff;border:2px solid #5db4ff}
 .ord{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #12294d}.ord b{flex:1;font-weight:500}
@@ -112,7 +112,7 @@ function render(){
   sliders();layUI();fxUI();preview()}
 function sliders(){
   const s=cur().sync,box=$('#sliders');box.innerHTML='';
-  const add=(lab,val,min,max,grad,txt,fn)=>{const d=document.createElement('div');d.className='sl';d.innerHTML=`<label>${lab}</label><input type="range" min="${min}" max="${max}" value="${val}" style="background:${grad}"><span>${txt(val)}</span>`;const r=d.querySelector('input'),sp=d.querySelector('span');r.oninput=()=>{fn(+r.value);sp.textContent=txt(+r.value);touch()};box.appendChild(d)};
+  const add=(lab,val,min,max,grad,txt,fn)=>{const d=document.createElement('div');d.className='sl';d.innerHTML=`<label>${lab}</label><input type="range" min="${min}" max="${max}" value="${val}" style="background:${grad}"><input type="number" min="${min}" max="${max}" value="${val}" inputmode="numeric"><span>${(/^[0-9]+(°|%)/.exec(String(txt(val)))||['',''])[1]}</span>`;const r=d.querySelector('input[type=range]'),n=d.querySelector('input[type=number]');r.oninput=()=>{n.value=r.value;fn(+r.value);touch()};n.oninput=()=>{if(n.value==='')return;const v=Math.max(min,Math.min(max,+n.value));r.value=v;fn(v);touch()};n.onblur=()=>{n.value=r.value};box.appendChild(d)};
   const std=v=>v===50?'standard':v,paint=part==='icons'||part==='text';
   if(part==='bg'){add('Darkness',s.dim,0,100,'linear-gradient(90deg,#445,#000)',v=>v+'%',v=>s.dim=v);return}
   const a=s[part];
@@ -124,13 +124,13 @@ function sliders(){
 const LAYS=[["navCompact","Icons-only rail"],["navLeft","Rail on the left"],["autoHideNav","Auto-hide rail"],["railOverProjection","Rail over Carlink / Android Auto"],["presetsRight","Presets on the right"],["presets12","Two pages of presets"],["showDate","Show date"],["showTemp","Show temperature"]];
 const TOPS=["Time left","Time right","Centred","All left"];
 
-function fxUI(){const f=cur().fx;const sl=(k,lab)=>`<div class="sl"><label>${lab}</label><input type="range" min="0" max="100" value="${f[k]}" data-fx="${k}" style="background:linear-gradient(90deg,#102a50,#2f8fff)"><span>${f[k]}%</span></div>`;
+function fxUI(){const f=cur().fx;const sl=(k,lab)=>`<div class="sl"><label>${lab}</label><input type="range" min="0" max="100" value="${f[k]}" data-fx="${k}" style="background:linear-gradient(90deg,#102a50,#2f8fff)"><input type="number" min="0" max="100" value="${f[k]}" data-fxn="${k}" inputmode="numeric"><span>%</span></div>`;
  $('#fxui').innerHTML=sl('glow','Glow outlines')+sl('shine','Glass shine')+sl('speed','Animation speed')+sl('blur','Background blur')+sl('dim','Background darkness')+sl('round','Card roundness')+
  `<div class="note" style="margin:6px 0 4px">Animated background</div><div class="row">${['Off','Aurora','Pulse','Stars'].map((n,i)=>`<button class="sm ${f.anim===i?'on':''}" data-anim="${i}">${n}</button>`).join('')}</div>`+
  `<div class="ord" style="margin-top:8px"><b>Breathing glow</b><button class="sm ${f.pulse?'on':''}" data-tg="pulse">${f.pulse?'On':'Off'}</button></div><div class="ord"><b>Colour-cycling glow (box)</b><button class="sm ${f.cycle?'on':''}" data-tg="cycle">${f.cycle?'On':'Off'}</button></div><div class="ord"><b>Press animation (tiles shrink when tapped)</b><button class="sm ${f.press?'on':''}" data-press="1">${f.press?'On':'Off'}</button></div>`+
  `<div class="note" style="margin:10px 0 4px">Highlight colour (glow, sheen and selected items)</div><div class="row"><input type="color" id="hicol" value="${f.hi||cur().box.accent}" style="width:60px;height:44px;padding:2px;border-radius:10px"><button class="sm ${f.hi?'':'on'}" data-hi="0">Use accent</button></div>
  <div class="note" style="margin-top:6px">The box shows all of these. SYNC shows glow, breathing glow, sheen, the moving background (Stars = Aurora) and the highlight colour.</div>`;
- document.querySelectorAll('[data-fx]').forEach(r=>r.oninput=()=>{f[r.dataset.fx]=+r.value;r.nextSibling.textContent=r.value+'%';touch()});
+ document.querySelectorAll('[data-fx]').forEach(r=>{const n=r.nextElementSibling;r.oninput=()=>{f[r.dataset.fx]=+r.value;n.value=r.value;touch()};n.oninput=()=>{if(n.value==='')return;const v=Math.max(0,Math.min(100,+n.value));r.value=v;f[r.dataset.fx]=v;touch()};n.onblur=()=>{n.value=r.value}});
  const hc=$('#hicol');hc.oninput=()=>{f.hi=hc.value.toUpperCase();touch()}}
 function layUI(){const l=cur().sync.layout,h=cur().sync.layout.navHidden.split(',');
  let t=LAYS.map(x=>`<div class="ord"><b>${x[1]}</b><button class="sm ${l[x[0]]?'on':''}" data-lay="${x[0]}">${l[x[0]]?'On':'Off'}</button></div>`).join('');

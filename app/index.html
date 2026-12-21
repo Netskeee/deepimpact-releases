@@ -33,7 +33,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;heigh
 <div class="pvwrap"><div id="pvbox"><div id="scene"></div></div></div>
 
 <div class="card"><h2>DRIVER PROFILE</h2>
-<div class="row"><select id="prof" style="flex:1"></select><button class="sm" id="pnew">New</button><button class="sm" id="pren">Rename</button><button class="sm" id="pdel">Delete</button></div>
+<div class="row"><select id="prof" style="flex:1"></select><button class="sm" id="pnew">New</button><button class="sm" id="pdup">Copy</button><button class="sm" id="pren">Rename</button><button class="sm" id="pdel">Delete</button></div>
 <div class="note" style="margin-top:6px">The profile you pick here is the one the car uses. Changes apply to both SYNC and the box within a few seconds; the latest change always wins.</div></div>
 
 <div class="card"><h2>BACKGROUND (LOOK)</h2><div class="row" id="looks"></div></div>
@@ -47,6 +47,8 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;heigh
 <div class="note">Rail order, top to bottom (Home is always last)</div><div id="order"></div></div>
 
 <div class="card"><h2>NAV BAR LAYOUT AND HOME</h2><div id="lay"></div></div>
+<div class="card"><h2>AUTOMATIC DAY / NIGHT PROFILE</h2><div class="ord"><b>Switch profile at sunset and sunrise</b><button class="sm" id="autoon"></button></div><div class="row" style="margin-top:8px"><select id="autoday" style="flex:1"></select><select id="autonight" style="flex:1"></select></div><div class="note" style="margin-top:6px">Left = daytime profile, right = night profile. The box decides when it is night (same sunset times as its night colours).</div></div>
+<div class="card"><h2>RESET AND BACKUP</h2><div class="row"><button class="sm" id="rsprof">Reset this profile</button><button class="sm" id="rsfx">Reset effects</button><button class="sm" id="rsall">Reset everything</button></div><div class="row" style="margin-top:8px"><button class="sm" id="exp">Export profiles</button><button class="sm" id="imp">Import profiles</button></div><input type="file" id="impf" accept=".json,application/json" class="hide"><div class="note" id="rsst" style="margin-top:6px"></div></div>
 <div class="card"><h2>EFFECTS</h2><div id="fxui"></div></div>
 <div class="card"><h2>BOX BACKGROUND</h2><div class="note">Upload a picture (it is shrunk to 800x480). The box uses it as its wallpaper.</div>
 <div class="row" style="margin-top:8px"><button id="bgup" class="on">Choose picture</button><button id="bgoff" class="sm">Use SYNC photos</button></div><input type="file" id="bgfile" accept="image/*" class="hide"><div class="note" id="bgst" style="margin-top:6px"></div></div>
@@ -59,13 +61,13 @@ const BARS=["Card","Blue","Black","Grey","Red","Accent"];
 const MODS={settings:"Settings",apps:"Apps",climate:"Climate",audio:"Audio",nav:"Navigation",phone:"Phone",carlink:"Carlink"};
 const DEF_SYNC=()=>({cards:[210,50,50,100],widgets:[210,50,50,100],nav:[210,50,50,100],icons:[0,0,100,100],text:[0,0,95,100],dim:0});
 const DEF_LAY=()=>({navCompact:true,navLeft:false,navHidden:'',topBarMode:0,showDate:true,showTemp:true,presetsRight:false,presets12:false,railOverProjection:true,autoHideNav:false});
-const NEWPROF=()=>({look:0,sync:Object.assign(DEF_SYNC(),{layout:DEF_LAY()}),navStyle:0,navOrder:"settings,apps,climate,audio,nav,phone,carlink",box:{accent:"#5DB4FF",bgUrl:'',syncPhotos:true},fx:{glow:0,shine:0,anim:0,press:false,hi:''}});
+const NEWPROF=()=>({look:0,sync:Object.assign(DEF_SYNC(),{layout:DEF_LAY()}),navStyle:0,navOrder:"settings,apps,climate,audio,nav,phone,carlink",box:{accent:"#5DB4FF",bgUrl:'',syncPhotos:true},fx:{glow:0,shine:0,anim:0,press:false,hi:'',pulse:false,cycle:false,blur:0,dim:0,speed:50,round:0}});
 const $=s=>document.querySelector(s);
 let doc=null, part='cards', dirty=false, timer=null, DEV='phone';
 const cur=()=>doc.profiles[doc.active];
-function newDoc(){return{v:1,updated:Date.now(),device:DEV,active:'Daily',profiles:{Daily:NEWPROF(),Work:NEWPROF(),Night:NEWPROF()}}}
+function newDoc(){return{v:1,updated:Date.now(),device:DEV,active:'Daily',auto:{on:false,day:'Daily',night:'Night'},profiles:{Daily:NEWPROF(),Work:NEWPROF(),Night:NEWPROF()}}}
 function fix(p){const d=NEWPROF();p.sync=Object.assign(d.sync,p.sync||{});p.sync.layout=Object.assign(DEF_LAY(),p.sync.layout||{});p.box=Object.assign(d.box,p.box||{});p.fx=Object.assign(d.fx,p.fx||{});if(p.look==null)p.look=0;if(p.navStyle==null)p.navStyle=0;if(!p.navOrder)p.navOrder=d.navOrder;return p}
-function adopt(d){doc=d;for(const k in doc.profiles)fix(doc.profiles[k]);if(!doc.profiles[doc.active])doc.active=Object.keys(doc.profiles)[0];render()}
+function adopt(d){doc=d;if(!doc.auto)doc.auto={on:false,day:Object.keys(doc.profiles)[0],night:Object.keys(doc.profiles)[0]};for(const k in doc.profiles)fix(doc.profiles[k]);if(!doc.profiles[doc.active])doc.active=Object.keys(doc.profiles)[0];render()}
 function status(t,c){const e=$('#stat');e.textContent=t;e.className='st '+(c||'')}
 async function api(method,body,q){
   const r=await fetch('/api/doc'+(q||''),{method,headers:{'content-type':'application/json'},body:body?JSON.stringify(body):undefined,cache:'no-store'});
@@ -89,14 +91,14 @@ function navg(){const a=cur().sync.nav,S=Math.max(0,Math.min(1,0.67+(a[1]-50)/50
 function barcol(){const p=cur();return["rgba(20,48,106,.9)","#1f5fbf","#000","#3a3f47","#8a1f2c",p.box.accent][p.navStyle]||"#000"}
 function preview(){
   const p=cur(),s=p.sync,L=LOOKS[p.look]||LOOKS[0],hi=(k)=>part===k?'outline:3px solid #fff;':'opacity:.9;',L2=s.layout,ord=p.navOrder.split(',').filter(m=>m==='settings'||!L2.navHidden.split(',').includes(m)).concat(['home']);
-  const F=p.fx,gc=F.hi||p.box.accent,gl=F.glow?`box-shadow:0 0 ${4+F.glow/6}px ${F.glow/40}px ${gc}${Math.round(40+F.glow*1.5).toString(16).slice(0,2).padStart(2,'0')};border-color:${gc};`:'',sh=F.shine?`<div class="shine" style="opacity:${F.shine/100}"></div>`:'';
-  const chip=(x,y,w,h)=>`<div style="position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;border-radius:8px;background:${tint('widgets',.30)};border:1px solid #ffffff55;${gl}${hi('widgets')}overflow:hidden">${sh}</div>`;
-  let h=`<div style="position:absolute;inset:0;background:${(!p.box.syncPhotos&&p.box.bgUrl)?`url(${p.box.bgUrl}) center/cover`:`linear-gradient(${L[1]},${L[2]})`}"></div>${F.anim?`<div style="position:absolute;inset:0;background:${F.anim===1?`linear-gradient(120deg,${gc}55,transparent 40%,${gc}33 70%,transparent)`:`radial-gradient(circle at 50% 50%,${gc}66,transparent 70%)`};background-size:300% 300%;animation:${F.anim===1?'aur 9s ease-in-out infinite':'pul 4s ease-in-out infinite'}"></div>`:''}<div style="position:absolute;inset:0;background:#000;opacity:${s.dim/100*0.6};${part==='bg'?'outline:3px solid #fff;outline-offset:-3px':''}"></div>
+  const F=p.fx,rd=8+F.round*0.2,gc=F.hi||p.box.accent,gl=F.glow?`box-shadow:0 0 ${4+F.glow/6}px ${F.glow/40}px ${gc}${Math.round(40+F.glow*1.5).toString(16).slice(0,2).padStart(2,'0')};border-color:${gc};`:'',sh=F.shine?`<div class="shine" style="opacity:${F.shine/100}"></div>`:'';
+  const chip=(x,y,w,h)=>`<div style="position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;border-radius:${rd}px;background:${tint('widgets',.30)};border:1px solid #ffffff55;${gl}${hi('widgets')}overflow:hidden">${sh}</div>`;
+  let h=`<div style="position:absolute;inset:-10px;filter:blur(${F.blur/8}px);background:${(!p.box.syncPhotos&&p.box.bgUrl)?`url(${p.box.bgUrl}) center/cover`:`linear-gradient(${L[1]},${L[2]})`}"></div>${F.anim?`<div style="position:absolute;inset:0;background:${F.anim!==2?`linear-gradient(120deg,${gc}55,transparent 40%,${gc}33 70%,transparent)`:`radial-gradient(circle at 50% 50%,${gc}66,transparent 70%)`};background-size:300% 300%;animation:${F.anim!==2?'aur 9s ease-in-out infinite':'pul 4s ease-in-out infinite'}"></div>`:''}<div style="position:absolute;inset:0;background:#000;opacity:${Math.max(s.dim/100*0.6,F.dim/100*0.7)};${part==='bg'?'outline:3px solid #fff;outline-offset:-3px':''}"></div>
   <div style="position:absolute;left:0;top:0;right:0;height:40px;background:${barcol()}"></div>
   <div style="position:absolute;left:24px;top:44px;font-size:68px;line-height:72px;font-weight:700;color:${ptext()}">06:26</div><div style="position:absolute;left:26px;top:120px;font-size:16px;line-height:20px;letter-spacing:3px;color:${ptext()}">MONDAY 21 DECEMBER</div>
-  <div style="position:absolute;left:20px;top:154px;width:232px;height:130px;border-radius:12px;background:${tint('cards',.22)};border:1px solid #ffffff55;${gl}${hi('cards')}overflow:hidden">${sh}<div style="padding:10px;font-size:14px;color:${ptext()}">NOW PLAYING<br><span style="font-size:24px">HEART DANCE</span></div></div>
+  <div style="position:absolute;left:20px;top:154px;width:232px;height:130px;border-radius:${rd+4}px;background:${tint('cards',.22)};border:1px solid #ffffff55;${gl}${hi('cards')}overflow:hidden">${sh}<div style="padding:10px;font-size:14px;color:${ptext()}">NOW PLAYING<br><span style="font-size:24px">HEART DANCE</span></div></div>
   ${[0,1,2].map(i=>chip(30+i*72,232,64,40)).join('')}${[0,1,2,3,4,5].map(i=>chip(20+i*100,300,92,40)).join('')}
-  <div style="position:absolute;left:20px;top:356px;width:690px;height:104px;border-radius:12px;background:${tint('cards',.22)};border:1px solid #ffffff55;${gl}${hi('cards')}overflow:hidden">${sh}<div style="padding:30px;font-size:30px;color:${ptext()}">Off &nbsp; AUTO &nbsp; − ▮▮▮▮ +</div></div>
+  <div style="position:absolute;left:20px;top:356px;width:690px;height:104px;border-radius:${rd+4}px;background:${tint('cards',.22)};border:1px solid #ffffff55;${gl}${hi('cards')}overflow:hidden">${sh}<div style="padding:30px;font-size:30px;color:${ptext()}">Off &nbsp; AUTO &nbsp; − ▮▮▮▮ +</div></div>
   <div style="position:absolute;${L2.navLeft?"left":"right"}:8px;top:48px;width:${L2.navCompact?64:140}px;bottom:8px;${L2.autoHideNav?"opacity:.35;":""};border-radius:16px;background:${navg()};border:1px solid #ffffff66;${hi('nav')}">${ord.map((m,i)=>`<div style="position:absolute;left:14px;top:${14+i*54}px;width:36px;height:36px;border-radius:18px;background:${picon()};${part==='icons'?'outline:3px solid #fff;':''}opacity:.9" title="${m}"></div>`).join('')}</div>`;
   $('#scene').innerHTML=h;const w=$('#pvbox').clientWidth;$('#scene').style.transform=`scale(${w/800})`}
 // ---------- controls ----------
@@ -106,7 +108,8 @@ function render(){
   $('#tabs').innerHTML=PARTS.map(p=>`<button class="sm ${part===p[0]?'on':''}" data-p="${p[0]}">${p[1]}</button>`).join('');
   $('#bars').innerHTML=BARS.map((b,i)=>`<button class="sm ${cur().navStyle===i?'on':''}" data-i="${i}">${b}</button>`).join('');
   const o=cur().navOrder.split(',');$('#order').innerHTML=o.map((m,i)=>`<div class="ord"><b>${MODS[m]||m}</b><button class="sm" data-i="${i}" data-d="-1" ${i?'':'disabled'}>▲</button><button class="sm" data-i="${i}" data-d="1" ${i<o.length-1?'':'disabled'}>▼</button></div>`).join('');
-  $('#accent').value=cur().box.accent;$('#accv').textContent=cur().box.accent;sliders();layUI();fxUI();preview()}
+  $('#accent').value=cur().box.accent;$('#accv').textContent=cur().box.accent;{const names=Object.keys(doc.profiles),opt=v=>names.map(n=>`<option ${n===v?'selected':''}>${n}</option>`).join('');$('#autoday').innerHTML=opt(doc.auto.day);$('#autonight').innerHTML=opt(doc.auto.night);const ao=$('#autoon');ao.textContent=doc.auto.on?'On':'Off';ao.className='sm '+(doc.auto.on?'on':'')}
+  sliders();layUI();fxUI();preview()}
 function sliders(){
   const s=cur().sync,box=$('#sliders');box.innerHTML='';
   const add=(lab,val,min,max,grad,txt,fn)=>{const d=document.createElement('div');d.className='sl';d.innerHTML=`<label>${lab}</label><input type="range" min="${min}" max="${max}" value="${val}" style="background:${grad}"><span>${txt(val)}</span>`;const r=d.querySelector('input'),sp=d.querySelector('span');r.oninput=()=>{fn(+r.value);sp.textContent=txt(+r.value);touch()};box.appendChild(d)};
@@ -122,11 +125,11 @@ const LAYS=[["navCompact","Icons-only rail"],["navLeft","Rail on the left"],["au
 const TOPS=["Time left","Time right","Centred","All left"];
 
 function fxUI(){const f=cur().fx;const sl=(k,lab)=>`<div class="sl"><label>${lab}</label><input type="range" min="0" max="100" value="${f[k]}" data-fx="${k}" style="background:linear-gradient(90deg,#102a50,#2f8fff)"><span>${f[k]}%</span></div>`;
- $('#fxui').innerHTML=sl('glow','Glow outlines')+sl('shine','Glass shine')+
- `<div class="note" style="margin:6px 0 4px">Animated background</div><div class="row">${['Off','Aurora','Pulse'].map((n,i)=>`<button class="sm ${f.anim===i?'on':''}" data-anim="${i}">${n}</button>`).join('')}</div>`+
- `<div class="ord" style="margin-top:8px"><b>Press animation (tiles shrink when tapped)</b><button class="sm ${f.press?'on':''}" data-press="1">${f.press?'On':'Off'}</button></div>`+
+ $('#fxui').innerHTML=sl('glow','Glow outlines')+sl('shine','Glass shine')+sl('speed','Animation speed')+sl('blur','Background blur')+sl('dim','Background darkness')+sl('round','Card roundness')+
+ `<div class="note" style="margin:6px 0 4px">Animated background</div><div class="row">${['Off','Aurora','Pulse','Stars'].map((n,i)=>`<button class="sm ${f.anim===i?'on':''}" data-anim="${i}">${n}</button>`).join('')}</div>`+
+ `<div class="ord" style="margin-top:8px"><b>Breathing glow</b><button class="sm ${f.pulse?'on':''}" data-tg="pulse">${f.pulse?'On':'Off'}</button></div><div class="ord"><b>Colour-cycling glow (box)</b><button class="sm ${f.cycle?'on':''}" data-tg="cycle">${f.cycle?'On':'Off'}</button></div><div class="ord"><b>Press animation (tiles shrink when tapped)</b><button class="sm ${f.press?'on':''}" data-press="1">${f.press?'On':'Off'}</button></div>`+
  `<div class="note" style="margin:10px 0 4px">Highlight colour (glow, sheen and selected items)</div><div class="row"><input type="color" id="hicol" value="${f.hi||cur().box.accent}" style="width:60px;height:44px;padding:2px;border-radius:10px"><button class="sm ${f.hi?'':'on'}" data-hi="0">Use accent</button></div>
- <div class="note" style="margin-top:6px">The box shows all of these. SYNC shows glow, sheen, the moving background and the highlight colour.</div>`;
+ <div class="note" style="margin-top:6px">The box shows all of these. SYNC shows glow, breathing glow, sheen, the moving background (Stars = Aurora) and the highlight colour.</div>`;
  document.querySelectorAll('[data-fx]').forEach(r=>r.oninput=()=>{f[r.dataset.fx]=+r.value;r.nextSibling.textContent=r.value+'%';touch()});
  const hc=$('#hicol');hc.oninput=()=>{f.hi=hc.value.toUpperCase();touch()}}
 function layUI(){const l=cur().sync.layout,h=cur().sync.layout.navHidden.split(',');
@@ -137,6 +140,14 @@ function layUI(){const l=cur().sync.layout,h=cur().sync.layout.navHidden.split('
 function shrink(file){return new Promise((ok,no)=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=800;c.height=480;const g=c.getContext('2d');const r=Math.max(800/im.width,480/im.height),w=im.width*r,h=im.height*r;g.drawImage(im,(800-w)/2,(480-h)/2,w,h);ok(c.toDataURL('image/jpeg',0.85).split(',')[1])};im.onerror=no;im.src=URL.createObjectURL(file)})}
 async function upBg(file){$('#bgst').textContent='Uploading...';try{const d=await shrink(file);const r=await fetch('/api/bg',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({data:d})});const j=await r.json();if(!j.url)throw 0;const b=cur().box;b.bgUrl=j.url;b.syncPhotos=false;touch();render();$('#bgst').textContent='Done: the box picks it up within 30 seconds'}catch(e){$('#bgst').textContent='Upload failed'}}
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!doc)return;const p=cur();
+  if(t.dataset.tg){p.fx[t.dataset.tg]=!p.fx[t.dataset.tg];touch();render();return}
+  if(t.id==='pdup'){const n=(prompt('Name for the copy')||'').trim();if(n&&!doc.profiles[n]){doc.profiles[n]=JSON.parse(JSON.stringify(p));doc.active=n;touch();render()}return}
+  if(t.id==='autoon'){doc.auto.on=!doc.auto.on;touch();render();return}
+  if(t.id==='rsprof'){if(confirm('Reset profile '+doc.active+' to defaults?')){doc.profiles[doc.active]=NEWPROF();touch();render();$('#rsst').textContent='Profile reset'}return}
+  if(t.id==='rsfx'){p.fx=NEWPROF().fx;touch();render();$('#rsst').textContent='Effects reset';return}
+  if(t.id==='rsall'){if(confirm('Reset EVERY profile to defaults? Names go back to Daily, Work, Night.')){const a=doc.auto;Object.assign(doc,{active:'Daily',auto:{on:false,day:'Daily',night:'Night'},profiles:{Daily:NEWPROF(),Work:NEWPROF(),Night:NEWPROF()}});touch();render();$('#rsst').textContent='Everything reset'}return}
+  if(t.id==='exp'){const b=new Blob([JSON.stringify(doc,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='deep-impact-profiles.json';a.click();$('#rsst').textContent='Exported';return}
+  if(t.id==='imp'){$('#impf').click();return}
   if(t.dataset.anim){p.fx.anim=+t.dataset.anim;touch();render();return}
   if(t.dataset.press){p.fx.press=!p.fx.press;touch();render();return}
   if(t.dataset.hi){p.fx.hi='';touch();render();return}
@@ -150,10 +161,12 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
   else if(t.parentElement.id==='bars'){p.navStyle=+t.dataset.i;touch();render()}
   else if(t.dataset.d){const o=p.navOrder.split(','),i=+t.dataset.i,j=i+ +t.dataset.d;[o[i],o[j]]=[o[j],o[i]];p.navOrder=o.join(',');touch();render()}
   else if(t.id==='reset'){if(part==='bg')p.sync.dim=0;else p.sync[part]=DEF_SYNC()[part];touch();render()}
-  else if(t.id==='pnew'){const n=(prompt('Name for the new profile (it starts as a copy of this one)')||'').trim();if(n&&!doc.profiles[n]){doc.profiles[n]=JSON.parse(JSON.stringify(p));doc.active=n;touch();render()}}
+  else if(t.id==='pnew'){const n=(prompt('Name for the new profile (starts with default colours)')||'').trim();if(n&&!doc.profiles[n]){doc.profiles[n]=NEWPROF();doc.active=n;touch();render()}}
   else if(t.id==='pren'){const n=(prompt('New name',doc.active)||'').trim();if(n&&!doc.profiles[n]){doc.profiles[n]=p;delete doc.profiles[doc.active];doc.active=n;touch();render()}}
   else if(t.id==='pdel'){if(Object.keys(doc.profiles).length<2){alert('Keep at least one profile');return}if(confirm('Delete profile '+doc.active+'?')){delete doc.profiles[doc.active];doc.active=Object.keys(doc.profiles)[0];touch();render()}}
 });
+$('#impf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text());if(!j.profiles)throw 0;if(!confirm('Replace all profiles with the imported ones?'))return;j.updated=Date.now();adopt(j);touch();$('#rsst').textContent='Imported'}catch(x){$('#rsst').textContent='That file is not a Deep Impact export'}};
+$('#autoday').onchange=e=>{doc.auto.day=e.target.value;touch()};$('#autonight').onchange=e=>{doc.auto.night=e.target.value;touch()};
 $('#bgfile').onchange=e=>{if(e.target.files[0])upBg(e.target.files[0]);e.target.value=''};
 $('#prof').onchange=e=>{doc.active=e.target.value;touch();render()};
 $('#accent').oninput=e=>{cur().box.accent=e.target.value.toUpperCase();$('#accv').textContent=cur().box.accent;touch();preview()};

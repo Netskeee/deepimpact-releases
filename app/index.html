@@ -60,7 +60,7 @@ const PARTS=[["cards","Cards"],["widgets","Widgets"],["nav","Nav bar"],["icons",
 const BARS=["Card","Blue","Black","Grey","Red","Accent"];
 const MODS={settings:"Settings",apps:"Apps",climate:"Climate",audio:"Audio",nav:"Navigation",phone:"Phone",carlink:"Carlink"};
 const DEF_SYNC=()=>({cards:[210,50,50,100],widgets:[210,50,50,100],nav:[210,50,50,100],icons:[0,0,100,100],text:[0,0,95,100],dim:0});
-const DEF_LAY=()=>({navCompact:true,navLeft:false,navHidden:'',topBarMode:0,showDate:true,showTemp:true,presetsRight:false,presets12:false,railOverProjection:true,autoHideNav:false});
+const DEF_LAY=()=>({navCompact:true,navLeft:false,navHidden:'',topBarMode:0,showDate:true,showTemp:true,presetsRight:false,presets12:false,railOverProjection:true,autoHideNav:false,navShape:0,navWidth:74,navIconSize:30});
 const NEWPROF=()=>({look:0,sync:Object.assign(DEF_SYNC(),{layout:DEF_LAY()}),navStyle:0,navOrder:"settings,apps,climate,audio,nav,phone,carlink",box:{accent:"#5DB4FF",bgUrl:'',syncPhotos:true},fx:{glow:0,shine:0,anim:0,press:false,hi:'',pulse:false,cycle:false,blur:0,dim:0,speed:50,round:0}});
 const $=s=>document.querySelector(s);
 let doc=null, part='cards', dirty=false, timer=null, DEV='phone';
@@ -93,13 +93,19 @@ function preview(){
   const p=cur(),s=p.sync,L=LOOKS[p.look]||LOOKS[0],hi=(k)=>part===k?'outline:3px solid #fff;':'opacity:.9;',L2=s.layout,ord=p.navOrder.split(',').filter(m=>m==='settings'||!L2.navHidden.split(',').includes(m)).concat(['home']);
   const F=p.fx,rd=8+F.round*0.2,gc=F.hi||p.box.accent,gl=F.glow?`box-shadow:0 0 ${4+F.glow/6}px ${F.glow/40}px ${gc}${Math.round(40+F.glow*1.5).toString(16).slice(0,2).padStart(2,'0')};border-color:${gc};`:'',sh=F.shine?`<div class="shine" style="opacity:${F.shine/100}"></div>`:'';
   const chip=(x,y,w,h)=>`<div style="position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;border-radius:${rd}px;background:${tint('widgets',.30)};border:1px solid #ffffff55;${gl}${hi('widgets')}overflow:hidden">${sh}</div>`;
+  const RW=L2.navCompact?L2.navWidth:168,RI=L2.autoHideNav?0:RW+(L2.navCompact&&L2.navShape===3?0:8)+8,RDX=L2.navLeft?RI-8:0;
   let h=`<div style="position:absolute;inset:-10px;filter:blur(${F.blur/8}px);background:${(!p.box.syncPhotos&&p.box.bgUrl)?`url(${p.box.bgUrl}) center/cover`:`linear-gradient(${L[1]},${L[2]})`}"></div>${F.anim?`<div style="position:absolute;inset:0;background:${F.anim!==2?`linear-gradient(120deg,${gc}55,transparent 40%,${gc}33 70%,transparent)`:`radial-gradient(circle at 50% 50%,${gc}66,transparent 70%)`};background-size:300% 300%;animation:${F.anim!==2?'aur 9s ease-in-out infinite':'pul 4s ease-in-out infinite'}"></div>`:''}<div style="position:absolute;inset:0;background:#000;opacity:${Math.max(s.dim/100*0.6,F.dim/100*0.7)};${part==='bg'?'outline:3px solid #fff;outline-offset:-3px':''}"></div>
   <div style="position:absolute;left:0;top:0;right:0;height:40px;background:${barcol()}"></div>
   <div style="position:absolute;left:24px;top:44px;font-size:68px;line-height:72px;font-weight:700;color:${ptext()}">06:26</div><div style="position:absolute;left:26px;top:120px;font-size:16px;line-height:20px;letter-spacing:3px;color:${ptext()}">MONDAY 21 DECEMBER</div>
   <div style="position:absolute;left:20px;top:154px;width:232px;height:130px;border-radius:${rd+4}px;background:${tint('cards',.22)};border:1px solid #ffffff55;${gl}${hi('cards')}overflow:hidden">${sh}<div style="padding:10px;font-size:14px;color:${ptext()}">NOW PLAYING<br><span style="font-size:24px">HEART DANCE</span></div></div>
   ${[0,1,2].map(i=>chip(30+i*72,232,64,40)).join('')}${[0,1,2,3,4,5].map(i=>chip(20+i*100,300,92,40)).join('')}
-  <div style="position:absolute;left:20px;top:356px;width:690px;height:104px;border-radius:${rd+4}px;background:${tint('cards',.22)};border:1px solid #ffffff55;${gl}${hi('cards')}overflow:hidden">${sh}<div style="padding:30px;font-size:30px;color:${ptext()}">Off &nbsp; AUTO &nbsp; − ▮▮▮▮ +</div></div>
-  <div style="position:absolute;${L2.navLeft?"left":"right"}:8px;top:48px;width:${L2.navCompact?64:140}px;bottom:8px;${L2.autoHideNav?"opacity:.35;":""};border-radius:16px;background:${navg()};border:1px solid #ffffff66;${hi('nav')}">${ord.map((m,i)=>`<div style="position:absolute;left:14px;top:${14+i*54}px;width:36px;height:36px;border-radius:18px;background:${picon()};${part==='icons'?'outline:3px solid #fff;':''}opacity:.9" title="${m}"></div>`).join('')}</div>`;
+  <div style="position:absolute;left:${20+RDX}px;top:356px;width:${770-RI}px;height:104px;border-radius:${rd+4}px;background:${tint('cards',.22)};border:1px solid #ffffff55;${gl}${hi('cards')}overflow:hidden">${sh}<div style="padding:30px;font-size:30px;color:${ptext()}">Off &nbsp; AUTO &nbsp; − ▮▮▮▮ +</div></div>
+  ${(()=>{const W=L2.navCompact?L2.navWidth:168,sh=L2.navCompact?L2.navShape:0,I=L2.navIconSize,side=L2.navLeft?'left':'right',fl=sh===3;
+  const bgc=`background:${navg()};border:1px solid #ffffff66;`;
+  let r=`<div style="position:absolute;${side}:${fl?0:8}px;top:${fl?40:48}px;width:${W}px;bottom:${fl?0:8}px;${L2.autoHideNav?'opacity:.35;':''}${hi('nav')}">`;
+  if(sh<4)r+=`<div style="position:absolute;inset:${fl?0:5}px;${bgc}border-radius:${sh===0?Math.min(34,W/2):sh===1?16:0}px;box-sizing:border-box"></div>`;
+  r+=ord.map((m,i)=>`${sh===4?`<div style="position:absolute;left:3px;right:3px;top:${8+i*54}px;height:46px;border-radius:12px;${bgc}box-sizing:border-box"></div>`:''}<div style="position:absolute;left:${(W-I)/2}px;top:${31-I/2+i*54}px;width:${I}px;height:${I}px;border-radius:${I/2}px;background:${picon()};${part==='icons'?'outline:3px solid #fff;':''}opacity:.9" title="${m}"></div>`).join('');
+  return r+'</div>'})()}`;
   $('#scene').innerHTML=h;const w=$('#pvbox').clientWidth;$('#scene').style.transform=`scale(${w/800})`}
 // ---------- controls ----------
 function render(){
@@ -132,14 +138,20 @@ function fxUI(){const f=cur().fx;const sl=(k,lab)=>`<div class="sl"><label>${lab
  <div class="note" style="margin-top:6px">The box shows all of these. SYNC shows glow, breathing glow, sheen, the moving background (Stars = Aurora) and the highlight colour.</div>`;
  document.querySelectorAll('[data-fx]').forEach(r=>{const n=r.nextElementSibling;r.oninput=()=>{f[r.dataset.fx]=+r.value;n.value=r.value;touch()};n.oninput=()=>{if(n.value==='')return;const v=Math.max(0,Math.min(100,+n.value));r.value=v;f[r.dataset.fx]=v;touch()};n.onblur=()=>{n.value=r.value}});
  const hc=$('#hicol');hc.oninput=()=>{f.hi=hc.value.toUpperCase();touch()}}
+const SHAPES=['Pill','Rounded','Square','Flat bar','Tiles','No background'];
 function layUI(){const l=cur().sync.layout,h=cur().sync.layout.navHidden.split(',');
  let t=LAYS.map(x=>`<div class="ord"><b>${x[1]}</b><button class="sm ${l[x[0]]?'on':''}" data-lay="${x[0]}">${l[x[0]]?'On':'Off'}</button></div>`).join('');
+ t+=`<div class="note" style="margin:10px 0 4px">Rail shape (icons-only rail)</div><div class="row">${SHAPES.map((n,i)=>`<button class="sm ${l.navShape===i?'on':''}" data-shape="${i}">${n}</button>`).join('')}</div>`;
+ const nsl=(k,lab,mn,mx)=>`<div class="sl"><label>${lab}</label><input type="range" min="${mn}" max="${mx}" value="${l[k]}" data-ln="${k}" style="background:linear-gradient(90deg,#102a50,#2f8fff)"><input type="number" min="${mn}" max="${mx}" value="${l[k]}" inputmode="numeric"><span>px</span></div>`;
+ t+=nsl('navWidth','Rail thickness',56,120)+nsl('navIconSize','Icon size',20,44)+`<div class="note">The Now Playing, presets and climate cards resize to fit the rail.</div>`;
  t+=`<div class="note" style="margin:10px 0 4px">Top bar</div><div class="row">${TOPS.map((n,i)=>`<button class="sm ${l.topBarMode===i?'on':''}" data-top="${i}">${n}</button>`).join('')}</div>`;
  t+=`<div class="note" style="margin:10px 0 4px">Rail icons shown (Settings always stays)</div><div class="row">${Object.keys(MODS).filter(m=>m!=='settings').map(m=>`<button class="sm ${h.includes(m)?'':'on'}" data-hide="${m}">${MODS[m]}</button>`).join('')}</div>`;
- $('#lay').innerHTML=t}
+ $('#lay').innerHTML=t;
+ document.querySelectorAll('[data-ln]').forEach(r=>{const n=r.nextElementSibling,mn=+r.min,mx=+r.max,k=r.dataset.ln;r.oninput=()=>{n.value=r.value;l[k]=+r.value;touch()};n.oninput=()=>{if(n.value==='')return;const v=Math.max(mn,Math.min(mx,+n.value));r.value=v;l[k]=v;touch()};n.onblur=()=>{n.value=r.value}})}
 function shrink(file){return new Promise((ok,no)=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=800;c.height=480;const g=c.getContext('2d');const r=Math.max(800/im.width,480/im.height),w=im.width*r,h=im.height*r;g.drawImage(im,(800-w)/2,(480-h)/2,w,h);ok(c.toDataURL('image/jpeg',0.85).split(',')[1])};im.onerror=no;im.src=URL.createObjectURL(file)})}
 async function upBg(file){$('#bgst').textContent='Uploading...';try{const d=await shrink(file);const r=await fetch('/api/bg',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({data:d})});const j=await r.json();if(!j.url)throw 0;const b=cur().box;b.bgUrl=j.url;b.syncPhotos=false;touch();render();$('#bgst').textContent='Done: the box picks it up within 30 seconds'}catch(e){$('#bgst').textContent='Upload failed'}}
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!doc)return;const p=cur();
+  if(t.dataset.shape){p.sync.layout.navShape=+t.dataset.shape;touch();render();return}
   if(t.dataset.tg){p.fx[t.dataset.tg]=!p.fx[t.dataset.tg];touch();render();return}
   if(t.id==='pdup'){const n=(prompt('Name for the copy')||'').trim();if(n&&!doc.profiles[n]){doc.profiles[n]=JSON.parse(JSON.stringify(p));doc.active=n;touch();render()}return}
   if(t.id==='autoon'){doc.auto.on=!doc.auto.on;touch();render();return}

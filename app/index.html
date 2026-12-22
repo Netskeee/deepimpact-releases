@@ -32,28 +32,28 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;heigh
 <div class="top"><h1>DEEP IMPACT</h1><div id="stat" class="st">connecting…</div></div>
 <div class="pvwrap"><div id="pvbox"><div id="scene"></div></div></div>
 
-<div class="card"><h2>👤 DRIVER PROFILE</h2>
+<div class="card"><h2>👤 1 · PROFILE: DRIVER PROFILE</h2>
 <div class="row"><select id="prof" style="flex:1"></select><button class="sm" id="pnew">New</button><button class="sm" id="pdup">Copy</button><button class="sm" id="pren">Rename</button><button class="sm" id="pdel">Delete</button></div>
 <div class="note" style="margin-top:6px">The profile you pick here is the one the car uses. Changes apply to both SYNC and the box within a few seconds; the latest change always wins.</div></div>
 
-<div class="card"><h2>🎨 BACKGROUND (LOOK)</h2><div class="row" id="looks"></div></div>
+<div class="card"><h2>🌗 1 · PROFILE: AUTOMATIC DAY / NIGHT</h2><div class="ord"><b>Switch profile at sunset and sunrise</b><button class="sm" id="autoon"></button></div><div class="row" style="margin-top:8px"><select id="autoday" style="flex:1"></select><select id="autonight" style="flex:1"></select></div><div class="note" style="margin-top:6px">Left = daytime profile, right = night profile. The box decides when it is night (same sunset times as its night colours).</div></div>
+<div class="card"><h2>🎨 2 · COLOURS: LOOK</h2><div class="row" id="looks"></div></div>
 
-<div class="card"><h2>🌈 COLOURS: PICK THE PART, THEN ADJUST</h2>
+<div class="card"><h2>🌈 2 · COLOURS: PICK THE PART, THEN ADJUST</h2>
 <div class="row" id="tabs"></div>
 <div id="sliders"></div><div class="row"><button class="sm" id="reset">Reset this part</button><button class="sm" id="cpall">Copy these values to cards, widgets and nav bar</button></div></div>
 
-<div class="card"><h2>🧭 NAV BAR</h2>
+<div class="card"><h2>💧 2 · COLOURS: BOX ACCENT</h2><div class="row"><input type="color" id="accent" style="width:60px;height:44px;padding:2px;border-radius:10px"><span class="note" id="accv"></span></div></div>
+<div class="card"><h2>🖼️ 3 · BACKGROUND</h2><div class="note">Upload a picture (it is shrunk to 800x480). The box uses it as its wallpaper.</div>
+<div class="row" style="margin-top:8px"><button id="bgup" class="on">Choose picture</button><button id="bgoff" class="sm">Use SYNC photos</button></div><input type="file" id="bgfile" accept="image/*" class="hide"><div class="note" id="bgst" style="margin-top:6px"></div></div>
+<div class="card"><h2>✨ 4 · EFFECTS</h2><div id="fxui"></div></div>
+<div class="card"><h2>🧭 5 · BARS &amp; NAV: BAR STYLE</h2>
 <div class="note">Top bar colour</div><div class="row" id="bars" style="margin:6px 0 10px"></div>
 <div class="note">Rail order, top to bottom (Home is always last)</div><div id="order"></div></div>
 
-<div class="card"><h2>🧩 NAV BAR LAYOUT AND HOME</h2><div id="lay"></div></div>
-<div class="card"><h2>🔣 RAIL GLYPHS</h2><div class="note">Pick the icon for each rail button. First one is the Ford original.</div><div id="glyphs"></div></div>
-<div class="card"><h2>🌗 AUTOMATIC DAY / NIGHT PROFILE</h2><div class="ord"><b>Switch profile at sunset and sunrise</b><button class="sm" id="autoon"></button></div><div class="row" style="margin-top:8px"><select id="autoday" style="flex:1"></select><select id="autonight" style="flex:1"></select></div><div class="note" style="margin-top:6px">Left = daytime profile, right = night profile. The box decides when it is night (same sunset times as its night colours).</div></div>
+<div class="card"><h2>🧩 5 · BARS &amp; NAV: LAYOUT AND HOME</h2><div id="lay"></div></div>
+<div class="card"><h2>🔣 5 · BARS &amp; NAV: RAIL GLYPHS</h2><div class="note">Pick the icon for each rail button. First one is the Ford original.</div><div id="glyphs"></div></div>
 <div class="card"><h2>♻️ RESET AND BACKUP</h2><div class="row"><button class="sm" id="rsprof">Reset this profile</button><button class="sm" id="rsfx">Reset effects</button><button class="sm" id="rsall">Reset everything</button></div><div class="row" style="margin-top:8px"><button class="sm" id="exp">Export profiles</button><button class="sm" id="imp">Import profiles</button></div><input type="file" id="impf" accept=".json,application/json" class="hide"><div class="note" id="rsst" style="margin-top:6px"></div></div>
-<div class="card"><h2>✨ EFFECTS</h2><div id="fxui"></div></div>
-<div class="card"><h2>🖼️ BOX BACKGROUND</h2><div class="note">Upload a picture (it is shrunk to 800x480). The box uses it as its wallpaper.</div>
-<div class="row" style="margin-top:8px"><button id="bgup" class="on">Choose picture</button><button id="bgoff" class="sm">Use SYNC photos</button></div><input type="file" id="bgfile" accept="image/*" class="hide"><div class="note" id="bgst" style="margin-top:6px"></div></div>
-<div class="card"><h2>💧 BOX ACCENT</h2><div class="row"><input type="color" id="accent" style="width:60px;height:44px;padding:2px;border-radius:10px"><span class="note" id="accv"></span></div></div>
 
 <script>
 const LOOKS=[["Deep Impact","#10264a","#050a14"],["Stealth","#222","#050505"],["Red Line","#4a1018","#0a0204"],["Arctic","#6fa8d8","#10304a"]];

@@ -2,10 +2,10 @@
   "apps": [
     {
       "package": "uk.deepimpact.launcher",
-      "versionCode": 69,
-      "versionName": "4.32",
+      "versionCode": 71,
+      "versionName": "4.34",
       "url": "https://github.com/Netskeee/deepimpact-releases/raw/main/DeepImpact-Launcher.apk",
-      "sha256": "e858568b71b9ea65cc12ff1b703f216d7e546928bc9c4950181ed47b1e30462d"
+      "sha256": "fe1c7d42d0a3feab59db93e6b96fbe14425c9000764011218cc033a0ddb31980"
     },
     {
       "package": "uk.deepimpact.files",

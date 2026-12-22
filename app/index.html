@@ -158,10 +158,11 @@ function fxUI(){const f=cur().fx;const sl=(k,lab)=>`<div class="sl"><label>${lab
  <div class="note" style="margin-top:6px">The box shows all of these. SYNC shows glow, breathing glow, sheen, the moving background (Stars = Aurora) and the highlight colour.</div>`;
  document.querySelectorAll('[data-fx]').forEach(r=>{const n=r.nextElementSibling;r.oninput=()=>{f[r.dataset.fx]=+r.value;n.value=r.value;touch()};n.oninput=()=>{if(n.value==='')return;const v=Math.max(0,Math.min(100,+n.value));r.value=v;f[r.dataset.fx]=v;touch()};n.onblur=()=>{n.value=r.value}});
  const hc=$('#hicol');hc.oninput=()=>{f.hi=hc.value.toUpperCase();touch()}}
-const SHAPES=['Pill','Rounded','Square','Flat bar','Tiles','No background','Neon outline','Floating pills','V1 chamfer','Glass','Accent edges'];
+const SHAPES=['Pill','Rounded','Square','Flat bar','Tiles','No background','Neon outline','Floating pills','V1 chamfer','Glass','Accent edges']
+const ANGLED='Angled blades (full rail)';;
 function layUI(){const l=cur().sync.layout,h=cur().sync.layout.navHidden.split(',');
  let t=LAYS.map(x=>`<div class="ord"><b>${x[1]}</b><button class="sm ${l[x[0]]?'on':''}" data-lay="${x[0]}">${l[x[0]]?'On':'Off'}</button></div>`).join('');
- t+=`<div class="note" style="margin:10px 0 4px">Rail shape (icons-only rail)</div><div class="row">${SHAPES.map((n,i)=>`<button class="sm ${l.navShape===i?'on':''}" data-shape="${i}">${n}</button>`).join('')}</div>`;
+ t+=`<div class="note" style="margin:10px 0 4px">Rail shape (icons-only rail)</div><div class="row">${SHAPES.map((n,i)=>`<button class="sm ${l.navCompact&&l.navShape===i?'on':''}" data-shape="${i}">${n}</button>`).join('')}<button class="sm ${!l.navCompact?'on':''}" data-shape="99">${ANGLED}</button></div>`;
  const nsl=(k,lab,mn,mx)=>`<div class="sl"><label>${lab}</label><input type="range" min="${mn}" max="${mx}" value="${l[k]}" data-ln="${k}" style="background:linear-gradient(90deg,#102a50,#2f8fff)"><input type="number" min="${mn}" max="${mx}" value="${l[k]}" inputmode="numeric"><span>px</span></div>`;
  t+=nsl('navWidth','Rail thickness',56,120)+nsl('navIconSize','Icon size',20,44)+`<div class="note">The Now Playing, presets and climate cards resize to fit the rail.</div>`;
  t+=`<div class="note" style="margin:10px 0 4px">Top bar</div><div class="row">${TOPS.map((n,i)=>`<button class="sm ${l.topBarMode===i?'on':''}" data-top="${i}">${n}</button>`).join('')}</div>`;
@@ -173,7 +174,7 @@ async function upBg(file){$('#bgst').textContent='Uploading...';try{const d=awai
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!doc)return;const p=cur();
   if(t.dataset.cs){cur().fx.style=+t.dataset.cs;touch();render();return}
   if(t.dataset.gm){gset(p,t.dataset.gm,+t.dataset.gn);touch();render();return}
-  if(t.dataset.shape){p.sync.layout.navShape=+t.dataset.shape;touch();render();return}
+  if(t.dataset.shape){const v=+t.dataset.shape,L=p.sync.layout;if(v===99)L.navCompact=false;else{L.navShape=v;L.navCompact=true}touch();render();return}
   if(t.dataset.tg){p.fx[t.dataset.tg]=!p.fx[t.dataset.tg];touch();render();return}
   if(t.id==='pdup'){const n=(prompt('Name for the copy')||'').trim();if(n&&!doc.profiles[n]){doc.profiles[n]=JSON.parse(JSON.stringify(p));doc.active=n;touch();render()}return}
   if(t.id==='autoon'){doc.auto.on=!doc.auto.on;touch();render();return}

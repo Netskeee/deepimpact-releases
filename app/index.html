@@ -209,4 +209,17 @@ $('#accent').oninput=e=>{cur().box.accent=e.target.value.toUpperCase();$('#accv'
 addEventListener('resize',()=>doc&&preview());
 load(true)
 setInterval(()=>{if(doc&&!dirty)load()},20000);
+
+// menu tiles: same groups and order as the box settings
+(function(){const G=[['👤','Profile & Remote','1 ·'],['🎨','Colours','2 ·'],['🖼️','Background','3 ·'],['✨','Effects','4 ·'],['🧭','Bars & nav','5 ·'],['🧰','Tools','RESET']];
+ const cards=[...document.querySelectorAll('.card')].filter(c=>c.querySelector('h2'));
+ cards.forEach(c=>{const h=c.querySelector('h2').textContent;const k=G.findIndex(g=>h.includes(g[2]));c.dataset.g=k<0?5:k});
+ const first=cards[0];if(!first)return;
+ const t=document.createElement('div');t.id='tiles';t.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px';
+ t.innerHTML=G.map((g,i)=>`<button data-tile="${i}" style="padding:26px 8px;font-size:17px;line-height:1.6;border-radius:14px">${g[0]}<br>${g[1]}</button>`).join('');
+ const b=document.createElement('button');b.id='gback';b.style.cssText='margin:10px;display:none;width:calc(100% - 20px)';
+ first.parentNode.insertBefore(t,first);first.parentNode.insertBefore(b,first);
+ function show(g){cards.forEach(c=>c.style.display=(g!==null&&+c.dataset.g===g)?'':'none');t.style.display=g===null?'grid':'none';b.style.display=g===null?'none':'block';if(g!==null)b.textContent='←  Menu:  '+G[g][1];try{sessionStorage.setItem('diG',g===null?'':g)}catch(e){}window.scrollTo(0,0)}
+ t.onclick=e=>{const x=e.target.closest('[data-tile]');if(x)show(+x.dataset.tile)};b.onclick=()=>show(null);
+ let st=null;try{const v=sessionStorage.getItem('diG');if(v!==null&&v!=='')st=+v}catch(e){}show(st)})();
 </script></body></html>

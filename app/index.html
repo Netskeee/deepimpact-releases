@@ -112,8 +112,8 @@ function preview(){
   ${(()=>{const W=L2.navCompact?L2.navWidth:168,sh=L2.navCompact?L2.navShape:0,I=L2.navIconSize,side=L2.navLeft?'left':'right',fl=sh===3;
   const bgc=`background:${navg()};border:1px solid #ffffff66;`;
   const ST=Math.min(54,(L2.navCompact?408:408)/ord.length);let r=`<div style="position:absolute;${side}:${fl?0:8}px;top:${fl?40:48}px;width:${W}px;bottom:${fl?0:8}px;${L2.autoHideNav?'opacity:.35;':''}${hi('nav')}">`;
-  if(sh<4)r+=`<div style="position:absolute;inset:${fl?0:5}px;${bgc}border-radius:${sh===0?Math.min(34,W/2):sh===1?16:0}px;box-sizing:border-box"></div>`;
-  r+=ord.map((m,i)=>`${sh===4?`<div style="position:absolute;left:3px;right:3px;top:${4+i*ST}px;height:${ST-6}px;border-radius:12px;${bgc}box-sizing:border-box"></div>`:''}<div style="position:absolute;left:${(W-I)/2}px;top:${4+ST/2-3-I/2+i*ST}px;width:${I}px;height:${I}px;border-radius:${I/2}px;background:${picon()};${gget(p,m)?`-webkit-mask:url(${gurl(m,gget(p,m))}) center/contain no-repeat;mask:url(${gurl(m,gget(p,m))}) center/contain no-repeat;`:`border-radius:${I/2}px;`}${part==='icons'?'filter:drop-shadow(0 0 2px #fff);':''}opacity:.9" title="${m}"></div>`).join('');
+  if(sh<4||sh>=6&&sh!==7)r+=`<div style="position:absolute;inset:${fl?0:5}px;${sh===6?'border:3px solid #6CC6FF;':sh===10?'border-left:5px solid #6CC6FF;border-right:5px solid #6CC6FF;background:'+navg()+';':bgc}${sh===9?'opacity:.55;':''}border-radius:${sh===0?Math.min(34,W/2):sh===1?16:sh===6?24:sh===9?20:0}px;box-sizing:border-box"></div>`;
+  r+=ord.map((m,i)=>`${sh===4||sh===7?`<div style="position:absolute;left:3px;right:3px;top:${4+i*ST}px;height:${ST-6}px;border-radius:${sh===7?22:12}px;${bgc}box-sizing:border-box"></div>`:''}<div style="position:absolute;left:${(W-I)/2}px;top:${4+ST/2-3-I/2+i*ST}px;width:${I}px;height:${I}px;border-radius:${I/2}px;background:${picon()};${gget(p,m)?`-webkit-mask:url(${gurl(m,gget(p,m))}) center/contain no-repeat;mask:url(${gurl(m,gget(p,m))}) center/contain no-repeat;`:`border-radius:${I/2}px;`}${part==='icons'?'filter:drop-shadow(0 0 2px #fff);':''}opacity:.9" title="${m}"></div>`).join('');
   return r+'</div>'})()}`;
   $('#scene').innerHTML=h;const w=$('#pvbox').clientWidth;$('#scene').style.transform=`scale(${w/800})`}
 // ---------- controls ----------
@@ -158,7 +158,7 @@ function fxUI(){const f=cur().fx;const sl=(k,lab)=>`<div class="sl"><label>${lab
  <div class="note" style="margin-top:6px">The box shows all of these. SYNC shows glow, breathing glow, sheen, the moving background (Stars = Aurora) and the highlight colour.</div>`;
  document.querySelectorAll('[data-fx]').forEach(r=>{const n=r.nextElementSibling;r.oninput=()=>{f[r.dataset.fx]=+r.value;n.value=r.value;touch()};n.oninput=()=>{if(n.value==='')return;const v=Math.max(0,Math.min(100,+n.value));r.value=v;f[r.dataset.fx]=v;touch()};n.onblur=()=>{n.value=r.value}});
  const hc=$('#hicol');hc.oninput=()=>{f.hi=hc.value.toUpperCase();touch()}}
-const SHAPES=['Pill','Rounded','Square','Flat bar','Tiles','No background'];
+const SHAPES=['Pill','Rounded','Square','Flat bar','Tiles','No background','Neon outline','Floating pills','V1 chamfer','Glass','Accent edges'];
 function layUI(){const l=cur().sync.layout,h=cur().sync.layout.navHidden.split(',');
  let t=LAYS.map(x=>`<div class="ord"><b>${x[1]}</b><button class="sm ${l[x[0]]?'on':''}" data-lay="${x[0]}">${l[x[0]]?'On':'Off'}</button></div>`).join('');
  t+=`<div class="note" style="margin:10px 0 4px">Rail shape (icons-only rail)</div><div class="row">${SHAPES.map((n,i)=>`<button class="sm ${l.navShape===i?'on':''}" data-shape="${i}">${n}</button>`).join('')}</div>`;

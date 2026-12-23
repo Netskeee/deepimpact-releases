@@ -56,9 +56,14 @@ button.tb{display:inline-flex;flex-direction:column;align-items:center;gap:3px;p
 
 <div class="card"><h2>🧩 5 · BARS &amp; NAV: LAYOUT AND HOME</h2><div id="lay"></div></div>
 <div class="card"><h2>🔣 5 · BARS &amp; NAV: RAIL GLYPHS</h2><div class="note">Pick the icon for each rail button. First one is the Ford original.</div><div id="glyphs"></div></div>
-<div class="card"><h2>♻️ RESET AND BACKUP</h2><div class="row"><button class="sm" id="undo">↩ Undo last change</button><button class="sm" id="rsprof">Reset this profile</button><button class="sm" id="rsfx">Reset effects</button><button class="sm" id="rsall">Reset everything</button></div><div class="row" style="margin-top:8px"><button class="sm" id="exp">Export profiles</button><button class="sm" id="imp">Import profiles</button></div><input type="file" id="impf" accept=".json,application/json" class="hide"><div class="note" id="rsst" style="margin-top:6px"></div></div>
+<div class="card"><h2>♻️ RESET AND BACKUP</h2><div class="row"><button class="sm" id="undo">↩ Undo last change</button><button class="sm" id="hist">🕘 Earlier versions</button><button class="sm" id="rsprof">Reset this profile</button><button class="sm" id="rsfx">Reset effects</button><button class="sm" id="rsall">Reset everything</button></div><div class="row" style="margin-top:8px"><button class="sm" id="exp">Export profiles</button><button class="sm" id="imp">Import profiles</button></div><input type="file" id="impf" accept=".json,application/json" class="hide"><div class="note" id="rsst" style="margin-top:6px"></div></div>
 
 <script>
+// Pairing: the box shows a code; scanning it opens this page with the key after the #. Kept on this phone only.
+var PKEY='';(function(){var m=/[#&]k=([0-9a-f]{32})\b/.exec(location.hash||'');try{if(m)localStorage.setItem('diKey',m[1]);PKEY=localStorage.getItem('diKey')||''}catch(e){}if(m){PKEY=m[1];try{history.replaceState(null,'',location.pathname)}catch(e){}window._justPaired=true}})();
+function kfetch(u,o){o=Object.assign({},o||{});o.headers=Object.assign({},o.headers||{});if(PKEY)o.headers['x-di-key']=PKEY;return fetch(u,o).then(function(r){if(r.status===401){needPair(true);throw new Error('pair')}needPair(false);return r})}
+function needPair(on){var e=document.getElementById('pairbox');if(!on){if(e)e.remove();return}if(e)return;e=document.createElement('div');e.id='pairbox';e.style.cssText='position:fixed;inset:0;background:#050a14;z-index:30;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:32px;font-size:17px;line-height:1.45';e.innerHTML='<b style="font-size:22px">Pair this phone</b><div>On the box, open Settings, then Profile &amp; Remote, then tap <b>Pair</b>. Scan the code with your phone\'s camera and open the link.</div><div style="color:#8aa3c4;font-size:14px">You only do this once. It stops anyone else changing your car.</div>';document.body.appendChild(e)}
+
 const LOOKS=[["Deep Impact","#10264a","#050a14"],["Stealth","#222","#050505"],["Red Line","#4a1018","#0a0204"],["Arctic","#6fa8d8","#10304a"]];
 const PARTS=[["cards","Cards"],["widgets","Widgets"],["nav","Nav bar"],["icons","Icons"],["text","Text"],["bar","Top bar"],["clock","Clock"],["bg","Background dim"]];
 const BARS=["Card","Blue","Black","Grey","Red","Accent","Custom"];
@@ -79,7 +84,7 @@ function fix(p){if(typeof p.navGlyphs!=='string')p.navGlyphs='';const d=NEWPROF(
 function adopt(d){doc=d;if(!doc.auto)doc.auto={on:false,day:Object.keys(doc.profiles)[0],night:Object.keys(doc.profiles)[0]};for(const k in doc.profiles)fix(doc.profiles[k]);if(!doc.profiles[doc.active])doc.active=Object.keys(doc.profiles)[0];END=cap();render()}
 function status(t,c){const e=$('#stat');e.textContent=t;e.className='st '+(c||'')}
 async function api(method,body,q){
-  const r=await fetch('/api/doc'+(q||''),{method,headers:{'content-type':'application/json'},body:body?JSON.stringify(body):undefined,cache:'no-store'});
+  const r=await kfetch('/api/doc'+(q||''),{method,headers:{'content-type':'application/json'},body:body?JSON.stringify(body):undefined,cache:'no-store'});
   const j=await r.json().catch(()=>({}));return{s:r.status,j}}
 async function load(first){
   try{const r=await api('GET',null,first||!doc?'':'?since='+doc.updated);
@@ -91,6 +96,10 @@ async function load(first){
 var UNDO=[],END=null,_ulast=0;const cap=()=>JSON.stringify({profiles:doc.profiles,active:doc.active,auto:doc.auto});
 function snap(){const n=Date.now();if(END&&n-_ulast>2500){UNDO.push(END);if(UNDO.length>30)UNDO.shift()}_ulast=n;END=cap()}
 function undo(){if(!UNDO.length){status('nothing to undo');return}const o=JSON.parse(UNDO.pop());doc.profiles=o.profiles;doc.active=o.active;doc.auto=o.auto;for(const k in doc.profiles)fix(doc.profiles[k]);_ulast=0;touch();UNDO.pop();render()}
+const agoTxt=ms=>{const d=new Date(ms),n=new Date(),same=d.toDateString()===n.toDateString();return (same?'Today':d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}))+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})};
+async function showHist(){let b=$('#histbox');if(b){b.remove();return}b=document.createElement('div');b.id='histbox';b.style.marginTop='10px';b.textContent='Loading…';$('#rsst').after(b);
+ try{const v=(await(await kfetch('/api/doc?history=1',{cache:'no-store'})).json()).versions||[];b.innerHTML=v.length?'<div class="note">Restoring one is saved as a new change, so you can always come back.</div>'+v.map(x=>`<div class="ord"><b>${agoTxt(x.id)}<div class="note">changed on ${({phone:'the phone',box:'the box',sync:'SYNC',car:'the box'})[x.device]||'the car'} · ${x.profiles} profile${x.profiles===1?'':'s'}</div></b><button class="sm" data-ver="${x.id}">Restore</button></div>`).join(''):'<div class="note">Nothing yet. A copy is kept each time your settings change, at most one every 10 minutes.</div>'}catch(e){b.textContent='Couldn\'t load them. Check your connection.'}}
+async function restore(id){if(!confirm('Go back to your settings from '+agoTxt(+id)+'?'))return;try{const d=await(await kfetch('/api/doc?version='+id,{cache:'no-store'})).json();if(!d.profiles)throw 0;doc.profiles=d.profiles;if(d.auto)doc.auto=d.auto;doc.active=d.active;for(const k in doc.profiles)fix(doc.profiles[k]);if(!doc.profiles[doc.active])doc.active=Object.keys(doc.profiles)[0];_ulast=0;touch();render();$('#rsst').textContent='Restored '+agoTxt(+id)}catch(e){$('#rsst').textContent='Restore failed, nothing changed'}}
 function touch(){snap();doc.updated=Date.now();doc.device=DEV;dirty=true;status('saving…');clearTimeout(timer);timer=setTimeout(()=>save(),500);preview()}
 async function save(){try{const r=await api('PUT',doc);if(r.s===409&&r.j.profiles){dirty=false;adopt(r.j);status('newer change from the car kept','ok');return}
   if(r.s===200){dirty=false;status('saved','ok')}else status('save failed ('+r.s+')','bad')}catch(e){status('offline','bad')}}
@@ -101,7 +110,7 @@ function ptext(){const a=cur().sync.text;return hsla(a[0],a[1]/100,a[2]/100,1)}
 function picon(){const a=cur().sync.icons;return hsla(a[0],a[1]/100,a[2]/100,1)}
 function navg(){const a=cur().sync.nav,S=Math.max(0,Math.min(1,0.67+(a[1]-50)/50*0.67));return`linear-gradient(${hsla(a[0],S,0.26+(a[2]-50)/50*0.12,0.92*a[3]/100)},${hsla(a[0],S,0.08+(a[2]-50)/50*0.12,0.96*a[3]/100)})`}
 function barcol(){const p=cur();if(p.navStyle===6){const a=p.sync.bar;return hsla(a[0],a[1]/100,a[2]/100,a[3]/100)}return["rgba(20,48,106,.9)","#1f5fbf","#000","#3a3f47","#8a1f2c",p.box.accent][p.navStyle]||"#000"}
-var LIVE=null;function pollLive(){fetch('/api/live',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){var u=j&&j.url?j.url+'?t='+j.at:null;if(u!==LIVE){LIVE=u;try{render()}catch(e){}}}).catch(function(){})}setTimeout(pollLive,1500);setInterval(pollLive,20000);
+var LIVE=null;function pollLive(){kfetch('/api/live',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){var u=j&&j.url?j.url+'?t='+j.at:null;if(u!==LIVE){LIVE=u;try{render()}catch(e){}}}).catch(function(){})}setTimeout(pollLive,1500);setInterval(pollLive,20000);
 function syncBg(){const d=new Date(),doy=(d-new Date(d.getFullYear(),0,0))/864e5,k=Math.cos((doy-172)/365*2*Math.PI),rise=(6.5-1.9*k)*60,set=(18.5+1.9*k)*60,n=d.getHours()*60+d.getMinutes();
  const f=(n<rise-40||n>=set+40)?'di_bg_a':n<rise+80?'di_bg_b_sunrise':n>=set-80?'di_bg_b_sunset':'di_bg_c';
  return 'https://raw.githubusercontent.com/Netskeee/deepimpact-releases/main/app/bg/'+f+'.jpg'}
@@ -212,7 +221,7 @@ function layUI(){const l=cur().sync.layout,h=cur().sync.layout.navHidden.split('
  $('#lay').innerHTML=t;
  document.querySelectorAll('[data-ln]').forEach(r=>{const n=r.nextElementSibling,mn=+r.min,mx=+r.max,k=r.dataset.ln;r.oninput=()=>{n.value=r.value;l[k]=+r.value;touch()};n.oninput=()=>{if(n.value==='')return;const v=Math.max(mn,Math.min(mx,+n.value));r.value=v;l[k]=v;touch()};n.onblur=()=>{n.value=r.value}})}
 function shrink(file){return new Promise((ok,no)=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=800;c.height=480;const g=c.getContext('2d');const r=Math.max(800/im.width,480/im.height),w=im.width*r,h=im.height*r;g.drawImage(im,(800-w)/2,(480-h)/2,w,h);ok(c.toDataURL('image/jpeg',0.85).split(',')[1])};im.onerror=no;im.src=URL.createObjectURL(file)})}
-async function upBg(file){$('#bgst').textContent='Uploading...';try{const d=await shrink(file);const r=await fetch('/api/bg',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({data:d})});const j=await r.json();if(!j.url)throw 0;const b=cur().box;b.bgUrl=j.url;b.syncPhotos=false;touch();render();$('#bgst').textContent='Done: the box picks it up within 30 seconds'}catch(e){$('#bgst').textContent='Upload failed'}}
+async function upBg(file){$('#bgst').textContent='Uploading...';try{const d=await shrink(file);const r=await kfetch('/api/bg',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({data:d})});const j=await r.json();if(!j.url)throw 0;const b=cur().box;b.bgUrl=j.url;b.syncPhotos=false;touch();render();$('#bgst').textContent='Done: the box picks it up within 30 seconds'}catch(e){$('#bgst').textContent='Upload failed'}}
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!doc)return;const p=cur();
   if(t.dataset.set){cur().fx.set=+t.dataset.set;touch();render();return}
   if(t.dataset.hl){cur().fx.lay=+t.dataset.hl;touch();render();return}
@@ -223,6 +232,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
   if(t.id==='pdup'){const n=(prompt('Name for the copy')||'').trim();if(n&&!doc.profiles[n]){doc.profiles[n]=JSON.parse(JSON.stringify(p));doc.active=n;touch();render()}return}
   if(t.id==='autoon'){doc.auto.on=!doc.auto.on;touch();render();return}
   if(t.id==='undo'){undo();return}
+  if(t.id==='hist'){showHist();return}
+  if(t.dataset.ver){restore(t.dataset.ver);return}
   if(t.id==='rsprof'){if(confirm('Reset profile '+doc.active+' to defaults?')){doc.profiles[doc.active]=NEWPROF();touch();render();$('#rsst').textContent='Profile reset'}return}
   if(t.id==='rsfx'){p.fx=NEWPROF().fx;touch();render();$('#rsst').textContent='Effects reset';return}
   if(t.id==='rsall'){if(confirm('Reset EVERY profile to defaults? Names go back to Daily, Work, Night.')){const a=doc.auto;Object.assign(doc,{active:'Daily',auto:{on:false,day:'Daily',night:'Night'},profiles:{Daily:NEWPROF(),Work:NEWPROF(),Night:NEWPROF()}});touch();render();$('#rsst').textContent='Everything reset'}return}

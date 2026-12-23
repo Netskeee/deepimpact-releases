@@ -49,7 +49,7 @@ button.tb{display:inline-flex;flex-direction:column;align-items:center;gap:3px;p
 <div class="card"><h2>💧 2 · COLOURS: BOX ACCENT</h2><div class="row"><input type="color" id="accent" style="width:60px;height:44px;padding:2px;border-radius:10px"><span class="note" id="accv"></span></div></div>
 <div class="card"><h2>🖼️ 3 · BACKGROUND</h2><div class="note">Upload a picture (it is shrunk to 800x480). The box uses it as its wallpaper.</div>
 <div class="row" style="margin-top:8px"><button id="bgup" class="on">Choose picture</button><button id="bgoff" class="sm">Use SYNC photos</button></div><input type="file" id="bgfile" accept="image/*" class="hide"><div class="note" id="bgst" style="margin-top:6px"></div></div>
-<div class="card"><h2>✨ 4 · EFFECTS</h2><div id="fxui"></div></div>
+<div class="card"><h2>✨ 4 · STYLE &amp; EFFECTS</h2><div id="fxui"></div></div>
 <div class="card"><h2>🧭 5 · BARS &amp; NAV: BAR STYLE</h2>
 <div class="note">Top bar colour</div><div class="row" id="bars" style="margin:6px 0 10px"></div>
 <div class="note">Rail order, top to bottom (Home is always last)</div><div id="order"></div></div>
@@ -70,7 +70,7 @@ const gurl=(m,n)=>GL+(n?'di_g_'+m+'_'+n:'ford_'+m)+'.png';
 const MODS={settings:"Settings",apps:"Apps",climate:"Climate",audio:"Audio",nav:"Navigation",phone:"Phone",carlink:"Carlink"};
 const DEF_SYNC=()=>({bar:[215,60,30,92],clock:[210,100,95],clockOn:false,cards:[210,50,50,100],widgets:[210,50,50,100],nav:[210,50,50,100],icons:[0,0,100,100],text:[0,0,95,100],dim:0});
 const DEF_LAY=()=>({navCompact:true,navLeft:false,navHidden:'',topBarMode:0,showDate:true,showTemp:true,presetsRight:false,presets12:false,railOverProjection:true,autoHideNav:false,navShape:0,navWidth:74,navIconSize:30});
-const NEWPROF=()=>({look:0,sync:Object.assign(DEF_SYNC(),{layout:DEF_LAY()}),navStyle:0,navOrder:"settings,apps,climate,audio,nav,phone,carlink",box:{accent:"#5DB4FF",bgUrl:'',syncPhotos:true},fx:{glow:0,shine:0,anim:0,press:false,hi:'',pulse:false,cycle:false,blur:0,dim:0,speed:50,round:0}});
+const NEWPROF=()=>({look:0,sync:Object.assign(DEF_SYNC(),{layout:DEF_LAY()}),navStyle:0,navOrder:"settings,apps,climate,audio,nav,phone,carlink",box:{accent:"#5DB4FF",bgUrl:'',syncPhotos:true},fx:{glow:0,shine:0,anim:0,press:false,hi:'',pulse:false,cycle:false,blur:0,dim:0,speed:50,round:0,set:6,lay:1}});
 const $=s=>document.querySelector(s);
 let doc=null, part='cards', dirty=false, timer=null, DEV='phone';
 const cur=()=>doc.profiles[doc.active];
@@ -149,6 +149,13 @@ function topThumb(i){const b=`<rect x="1" y="1" width="64" height="14" rx="3" fi
  const m=[t(5)+g(40)+g(51),g(5)+g(16)+t(47),g(5)+t(26)+g(51),t(5)+g(22)+g(33)][i];return `<svg width="66" height="16" viewBox="0 0 66 16">${b}${m}</svg>`}
 function barThumb(i){const a=cur().box.accent,sb=cur().sync.bar,c=['#13335f','#1a4a9a','#000','#555','#8a1020',a,`hsl(${sb[0]},${sb[1]}%,${sb[2]}%)`][i];return `<svg width="46" height="14" viewBox="0 0 46 14"><rect x="1" y="1" width="44" height="12" rx="3" fill="${c}" stroke="#ffffff66"/></svg>`}
 function lookThumb(i){const l=LOOKS[i];return `<svg width="46" height="26" viewBox="0 0 46 26"><defs><linearGradient id="lk${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${l[1]}"/><stop offset="1" stop-color="${l[2]}"/></linearGradient></defs><rect x="1" y="1" width="44" height="24" rx="5" fill="url(#lk${i})" stroke="#ffffff66"/><rect x="6" y="8" width="20" height="10" rx="3" fill="#ffffff22"/><rect x="33" y="5" width="8" height="16" rx="4" fill="#ffffff33"/></svg>`}
+const SETS=['Original','Smoked','Obsidian','Titanium','Frost','Edge','Apex'],LAYOUTS2=['Classic','New'];
+// card top, card bottom, edge, button, accent, corner
+const SETC=[['#1b3f7a','#0a1830','#6cc6ff','#1a3563','#2e8bff',5],['#1c2028','#0a0c11','#ffffff55','#ffffff22','#449eff',5],['#33363e','#050608','#d6deeaaa','#24272d','#e4eaf2',4],['#50555f','#25282e','#e2e8f0aa','#33373e','#ffa844',5],['#8d9ab0','#5c6a82','#ffffffcc','#ffffff40','#ffffff',7],['#0b0f16','#06090f','#ffffff33','#ffffff14','#2f8fff',1],['#1a1f29','#0a0c11','#ff5646','#2c303a','#f04034',0]];
+function setThumb(i){const c=SETC[i],k=c[5],id='st'+i,b=(x,y,w,h,f,s)=>i===6?`<polygon points="${x+4},${y} ${x+w},${y} ${x+w},${y+h-4} ${x+w-4},${y+h} ${x},${y+h} ${x},${y+4}" fill="${f}" ${s||''}/>`:`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${k}" fill="${f}" ${s||''}/>`;
+ return `<svg width="62" height="42" viewBox="0 0 62 42"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></linearGradient></defs><rect width="62" height="42" rx="4" fill="#0b2a5e"/>${b(3,3,56,36,`url(#${id})`,`stroke="${c[2]}" stroke-width="1"`)}<rect x="9" y="9" width="24" height="3" rx="1.5" fill="#fff"/><rect x="9" y="15" width="15" height="2.4" rx="1.2" fill="#a4adba"/>${b(9,23,13,11,c[3])}${b(25,23,13,11,i===5?'#123a6e':c[4])}${i===5?'<rect x="25" y="32.500" width="13" height="1.500" fill="#5db4ff"/>':''}${b(41,23,13,11,c[3])}</svg>`}
+function layThumb(i){const r=(x,y,w,h,o)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.500" fill="#eaf3ff" opacity="${o||.35}"/>`;
+ return `<svg width="62" height="38" viewBox="0 0 62 38"><rect width="62" height="38" rx="4" fill="#0b1a33" stroke="#1d3a66"/>${i?r(4,5,18,7,.9)+r(4,16,24,9)+r(4,28,54,7):r(6,8,18,7,.9)+r(6,18,28,7)+r(13,28,36,6)}</svg>`}
 function modGlyph(m){return `<span style="display:inline-block;width:20px;height:20px;vertical-align:middle;margin-right:6px;background:#eaf3ff;-webkit-mask:url(${gurl(m,1)}) center/contain no-repeat;mask:url(${gurl(m,1)}) center/contain no-repeat"></span>`}
 const TB=(svg,lab,attrs,on)=>`<button class="sm tb ${on?'on':''}" ${attrs}>${svg}<span>${lab}</span></button>`;
 // ---------- controls ----------
@@ -186,7 +193,7 @@ const LAYS=[["navCompact","Icons-only rail"],["navLeft","Rail on the left"],["au
 const TOPS=["Time left","Time right","Centred","All left"];
 
 function fxUI(){const f=cur().fx;const sl=(k,lab)=>`<div class="sl"><label>${lab}</label><input type="range" min="0" max="100" value="${f[k]}" data-fx="${k}" style="background:linear-gradient(90deg,#102a50,#2f8fff)"><input type="number" min="0" max="100" value="${f[k]}" data-fxn="${k}" inputmode="numeric"><span>%</span></div>`;
- $('#fxui').innerHTML=sl('glow','Glow outlines')+sl('shine','Glass shine')+sl('speed','Animation speed')+sl('blur','Background blur')+sl('dim','Background darkness')+sl('round','Card roundness')+`<div class="note" style="margin:6px 0 4px">Card and widget style (box)</div><div class="row">${['Glass','Solid','Outline','Flat'].map((n,i)=>TB(cardThumb(i),n,`data-cs="${i}"`,(f.style|0)===i)).join('')}</div>`+
+ $('#fxui').innerHTML=`<div class="note" style="margin:0 0 4px">Asset set: cards, buttons and colours</div><div class="row">${SETS.map((n,i)=>TB(setThumb(i),n,`data-set="${i}"`,(f.set==null?6:f.set)===i)).join('')}</div><div class="note" style="margin:10px 0 4px">Layout: Home, Controls and All apps</div><div class="row">${LAYOUTS2.map((n,i)=>TB(layThumb(i),n,`data-hl="${i}"`,(f.lay==null?1:f.lay)===i)).join('')}</div><div class="note" style="margin:8px 0 12px">The box needs version 4.39. SYNC gets these in 6.5, so the preview above still shows SYNC's current look.</div>`+sl('glow','Glow outlines')+sl('shine','Glass shine')+sl('speed','Animation speed')+sl('blur','Background blur')+sl('dim','Background darkness')+sl('round','Card roundness')+`<div class="note" style="margin:6px 0 4px">Card style (box, Original set only)</div><div class="row">${['Glass','Solid','Outline','Flat'].map((n,i)=>TB(cardThumb(i),n,`data-cs="${i}"`,(f.style|0)===i)).join('')}</div>`+
  `<div class="note" style="margin:6px 0 4px">Animated background</div><div class="row">${['Off','Aurora','Pulse','Stars'].map((n,i)=>TB(animThumb(i),n,`data-anim="${i}"`,f.anim===i)).join('')}</div>`+
  `<div class="ord" style="margin-top:8px"><b>Breathing glow</b><button class="sm ${f.pulse?'on':''}" data-tg="pulse">${f.pulse?'On':'Off'}</button></div><div class="ord"><b>Colour-cycling glow (box)</b><button class="sm ${f.cycle?'on':''}" data-tg="cycle">${f.cycle?'On':'Off'}</button></div><div class="ord"><b>Press animation (tiles shrink when tapped)</b><button class="sm ${f.press?'on':''}" data-press="1">${f.press?'On':'Off'}</button></div>`+
  `<div class="note" style="margin:10px 0 4px">Highlight colour (glow, sheen and selected items)</div><div class="row"><input type="color" id="hicol" value="${f.hi||cur().box.accent}" style="width:60px;height:44px;padding:2px;border-radius:10px"><button class="sm ${f.hi?'':'on'}" data-hi="0">Use accent</button></div>
@@ -207,6 +214,8 @@ function layUI(){const l=cur().sync.layout,h=cur().sync.layout.navHidden.split('
 function shrink(file){return new Promise((ok,no)=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=800;c.height=480;const g=c.getContext('2d');const r=Math.max(800/im.width,480/im.height),w=im.width*r,h=im.height*r;g.drawImage(im,(800-w)/2,(480-h)/2,w,h);ok(c.toDataURL('image/jpeg',0.85).split(',')[1])};im.onerror=no;im.src=URL.createObjectURL(file)})}
 async function upBg(file){$('#bgst').textContent='Uploading...';try{const d=await shrink(file);const r=await fetch('/api/bg',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({data:d})});const j=await r.json();if(!j.url)throw 0;const b=cur().box;b.bgUrl=j.url;b.syncPhotos=false;touch();render();$('#bgst').textContent='Done: the box picks it up within 30 seconds'}catch(e){$('#bgst').textContent='Upload failed'}}
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!doc)return;const p=cur();
+  if(t.dataset.set){cur().fx.set=+t.dataset.set;touch();render();return}
+  if(t.dataset.hl){cur().fx.lay=+t.dataset.hl;touch();render();return}
   if(t.dataset.cs){cur().fx.style=+t.dataset.cs;touch();render();return}
   if(t.dataset.gm){gset(p,t.dataset.gm,+t.dataset.gn);touch();render();return}
   if(t.dataset.shape){const v=+t.dataset.shape,L=p.sync.layout;if(v===99)L.navCompact=false;else{L.navShape=v;L.navCompact=true}touch();render();return}
@@ -247,7 +256,7 @@ load(true)
 setInterval(()=>{if(doc&&!dirty)load()},20000);
 
 // menu tiles: same groups and order as the box settings
-(function(){const G=[['👤','Profile & Remote','1 ·'],['🎨','Colours','2 ·'],['🖼️','Background','3 ·'],['✨','Effects','4 ·'],['🧭','Bars & nav','5 ·'],['🧰','Tools','RESET']];
+(function(){const G=[['👤','Profile & Remote','1 ·'],['🎨','Colours','2 ·'],['🖼️','Background','3 ·'],['✨','Style & effects','4 ·'],['🧭','Bars & nav','5 ·'],['🧰','Tools','RESET']];
  const cards=[...document.querySelectorAll('.card')].filter(c=>c.querySelector('h2'));
  cards.forEach(c=>{const h=c.querySelector('h2').textContent;const k=G.findIndex(g=>h.includes(g[2]));c.dataset.g=k<0?5:k});
  const first=cards[0];if(!first)return;

@@ -56,7 +56,7 @@ button.tb{display:inline-flex;flex-direction:column;align-items:center;gap:3px;p
 
 <div class="card"><h2>🧩 5 · BARS &amp; NAV: LAYOUT AND HOME</h2><div id="lay"></div></div>
 <div class="card"><h2>🔣 5 · BARS &amp; NAV: RAIL GLYPHS</h2><div class="note">Pick the icon for each rail button. First one is the Ford original.</div><div id="glyphs"></div></div>
-<div class="card"><h2>♻️ RESET AND BACKUP</h2><div class="row"><button class="sm" id="rsprof">Reset this profile</button><button class="sm" id="rsfx">Reset effects</button><button class="sm" id="rsall">Reset everything</button></div><div class="row" style="margin-top:8px"><button class="sm" id="exp">Export profiles</button><button class="sm" id="imp">Import profiles</button></div><input type="file" id="impf" accept=".json,application/json" class="hide"><div class="note" id="rsst" style="margin-top:6px"></div></div>
+<div class="card"><h2>♻️ RESET AND BACKUP</h2><div class="row"><button class="sm" id="undo">↩ Undo last change</button><button class="sm" id="rsprof">Reset this profile</button><button class="sm" id="rsfx">Reset effects</button><button class="sm" id="rsall">Reset everything</button></div><div class="row" style="margin-top:8px"><button class="sm" id="exp">Export profiles</button><button class="sm" id="imp">Import profiles</button></div><input type="file" id="impf" accept=".json,application/json" class="hide"><div class="note" id="rsst" style="margin-top:6px"></div></div>
 
 <script>
 const LOOKS=[["Deep Impact","#10264a","#050a14"],["Stealth","#222","#050505"],["Red Line","#4a1018","#0a0204"],["Arctic","#6fa8d8","#10304a"]];
@@ -76,7 +76,7 @@ let doc=null, part='cards', dirty=false, timer=null, DEV='phone';
 const cur=()=>doc.profiles[doc.active];
 function newDoc(){return{v:1,updated:Date.now(),device:DEV,active:'Daily',auto:{on:false,day:'Daily',night:'Night'},profiles:{Daily:NEWPROF(),Work:NEWPROF(),Night:NEWPROF()}}}
 function fix(p){if(typeof p.navGlyphs!=='string')p.navGlyphs='';const d=NEWPROF();p.sync=Object.assign(d.sync,p.sync||{});p.sync.layout=Object.assign(DEF_LAY(),p.sync.layout||{});p.box=Object.assign(d.box,p.box||{});p.fx=Object.assign(d.fx,p.fx||{});if(p.look==null)p.look=0;if(p.navStyle==null)p.navStyle=0;if(!p.navOrder)p.navOrder=d.navOrder;return p}
-function adopt(d){doc=d;if(!doc.auto)doc.auto={on:false,day:Object.keys(doc.profiles)[0],night:Object.keys(doc.profiles)[0]};for(const k in doc.profiles)fix(doc.profiles[k]);if(!doc.profiles[doc.active])doc.active=Object.keys(doc.profiles)[0];render()}
+function adopt(d){doc=d;if(!doc.auto)doc.auto={on:false,day:Object.keys(doc.profiles)[0],night:Object.keys(doc.profiles)[0]};for(const k in doc.profiles)fix(doc.profiles[k]);if(!doc.profiles[doc.active])doc.active=Object.keys(doc.profiles)[0];END=cap();render()}
 function status(t,c){const e=$('#stat');e.textContent=t;e.className='st '+(c||'')}
 async function api(method,body,q){
   const r=await fetch('/api/doc'+(q||''),{method,headers:{'content-type':'application/json'},body:body?JSON.stringify(body):undefined,cache:'no-store'});
@@ -88,7 +88,10 @@ async function load(first){
     if(r.j.profiles&&(!doc||r.j.updated>doc.updated)&&!dirty){adopt(r.j);status('updated from car','ok')}else if(!doc&&r.j.profiles)adopt(r.j);
     status('synced','ok');0
   }catch(e){status('offline','bad')}}
-function touch(){doc.updated=Date.now();doc.device=DEV;dirty=true;status('saving…');clearTimeout(timer);timer=setTimeout(()=>save(),500);preview()}
+var UNDO=[],END=null,_ulast=0;const cap=()=>JSON.stringify({profiles:doc.profiles,active:doc.active,auto:doc.auto});
+function snap(){const n=Date.now();if(END&&n-_ulast>2500){UNDO.push(END);if(UNDO.length>30)UNDO.shift()}_ulast=n;END=cap()}
+function undo(){if(!UNDO.length){status('nothing to undo');return}const o=JSON.parse(UNDO.pop());doc.profiles=o.profiles;doc.active=o.active;doc.auto=o.auto;for(const k in doc.profiles)fix(doc.profiles[k]);_ulast=0;touch();UNDO.pop();render()}
+function touch(){snap();doc.updated=Date.now();doc.device=DEV;dirty=true;status('saving…');clearTimeout(timer);timer=setTimeout(()=>save(),500);preview()}
 async function save(){try{const r=await api('PUT',doc);if(r.s===409&&r.j.profiles){dirty=false;adopt(r.j);status('newer change from the car kept','ok');return}
   if(r.s===200){dirty=false;status('saved','ok')}else status('save failed ('+r.s+')','bad')}catch(e){status('offline','bad')}}
 // ---------- preview: same maths as the car's Theme menu ----------
@@ -210,6 +213,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
   if(t.dataset.tg){p.fx[t.dataset.tg]=!p.fx[t.dataset.tg];touch();render();return}
   if(t.id==='pdup'){const n=(prompt('Name for the copy')||'').trim();if(n&&!doc.profiles[n]){doc.profiles[n]=JSON.parse(JSON.stringify(p));doc.active=n;touch();render()}return}
   if(t.id==='autoon'){doc.auto.on=!doc.auto.on;touch();render();return}
+  if(t.id==='undo'){undo();return}
   if(t.id==='rsprof'){if(confirm('Reset profile '+doc.active+' to defaults?')){doc.profiles[doc.active]=NEWPROF();touch();render();$('#rsst').textContent='Profile reset'}return}
   if(t.id==='rsfx'){p.fx=NEWPROF().fx;touch();render();$('#rsst').textContent='Effects reset';return}
   if(t.id==='rsall'){if(confirm('Reset EVERY profile to defaults? Names go back to Daily, Work, Night.')){const a=doc.auto;Object.assign(doc,{active:'Daily',auto:{on:false,day:'Daily',night:'Night'},profiles:{Daily:NEWPROF(),Work:NEWPROF(),Night:NEWPROF()}});touch();render();$('#rsst').textContent='Everything reset'}return}

@@ -23,7 +23,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;heigh
 .ord{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #12294d}.ord b{flex:1;font-weight:500}
 #login{position:fixed;inset:0;background:#050a14;z-index:20;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;padding:30px}
 .hide{display:none!important}
-.card h2{cursor:pointer;user-select:none;display:flex;justify-content:space-between;align-items:center}.card h2 .chev{font-size:16px;transition:transform .15s}.card.col h2 .chev{transform:rotate(-90deg)}.card.col>*:not(h2){display:none!important}.card.col h2{margin-bottom:0}
+.card h2:not(:first-child){margin-top:18px}.sw{width:38px;height:38px;border-radius:50%;padding:0;border:2px solid #ffffff44}.sw.on{border:4px solid #fff}
 button.tb{display:inline-flex;flex-direction:column;align-items:center;gap:3px;padding:6px 6px 4px;min-width:62px;font-size:12px}button.tb svg{display:block}
 #scene [data-hit]{cursor:pointer}.note{font-size:13px;color:#8aa3c4}
 @keyframes sw{0%{transform:translateX(-120%) skewX(-20deg)}100%{transform:translateX(420%) skewX(-20deg)}}
@@ -35,34 +35,22 @@ button.tb{display:inline-flex;flex-direction:column;align-items:center;gap:3px;p
 <div class="top"><h1>DEEP IMPACT</h1><div id="stat" class="st">connecting…</div></div>
 <div class="pvwrap"><div id="pvbox"><div id="scene"></div></div></div>
 
-<div class="card"><h2>👤 1 · PROFILE: DRIVER PROFILE</h2>
-<div class="row"><select id="prof" style="flex:1"></select><button class="sm" id="pnew">New</button><button class="sm" id="pdup">Copy</button><button class="sm" id="pren">Rename</button><button class="sm" id="pdel">Delete</button></div>
-<div class="note" style="margin-top:6px">The profile you pick here is the one the car uses. Changes apply to both SYNC and the box within a few seconds; the latest change always wins.</div></div>
+<div class="card" data-g="0"><div class="note" style="margin-bottom:8px">Everything you change, here, on the box or on SYNC, is kept in the profile that's lit.</div><div class="row" id="prof"></div>
+<div class="row" style="margin-top:12px"><button class="sm" id="pnew">New</button><button class="sm" id="pren">Rename</button><button class="sm" id="pdel">Delete</button></div>
+<div class="ord" style="margin-top:12px"><b>Change profile at sunset and sunrise</b><button class="sm" id="autoon"></button></div><div class="row" id="autopick" style="margin-top:8px"><label class="note" style="flex:1">Daytime<select id="autoday" style="width:100%"></select></label><label class="note" style="flex:1">After dark<select id="autonight" style="width:100%"></select></label></div></div>
 
-<div class="card"><h2>🌗 1 · PROFILE: AUTOMATIC DAY / NIGHT</h2><div class="ord"><b>Switch profile at sunset and sunrise</b><button class="sm" id="autoon"></button></div><div class="row" style="margin-top:8px"><select id="autoday" style="flex:1"></select><select id="autonight" style="flex:1"></select></div><div class="note" style="margin-top:6px">Left = daytime profile, right = night profile. The box decides when it is night (same sunset times as its night colours).</div></div>
-<div class="card"><h2>🎨 2 · COLOURS: LOOK</h2><div class="row" id="looks"></div></div>
-
-<div class="card"><h2>🌈 2 · COLOURS: PICK THE PART, THEN ADJUST</h2>
-<div class="row" id="tabs"></div>
-<div id="sliders"></div><div class="row"><button class="sm" id="reset">Reset this part</button><button class="sm" id="cpall">Copy these values to cards, widgets and nav bar</button></div></div>
-
-<div class="card"><h2>💧 2 · COLOURS: BOX ACCENT</h2><div class="row"><input type="color" id="accent" style="width:60px;height:44px;padding:2px;border-radius:10px"><span class="note" id="accv"></span></div></div>
-<div class="card"><h2>🖼️ 3 · BACKGROUND</h2><div class="note">Upload a picture (it is shrunk to 800x480). The box uses it as its wallpaper.</div>
-<div class="row" style="margin-top:8px"><button id="bgup" class="on">Choose picture</button><button id="bgoff" class="sm">Use SYNC photos</button></div><input type="file" id="bgfile" accept="image/*" class="hide"><div class="note" id="bgst" style="margin-top:6px"></div></div>
-<div class="card"><h2>✨ 4 · STYLE &amp; EFFECTS</h2><div id="fxui"></div></div>
-<div class="card"><h2>🧭 5 · BARS &amp; NAV: BAR STYLE</h2>
-<div class="note">Top bar colour</div><div class="row" id="bars" style="margin:6px 0 10px"></div>
-<div class="note">Rail order, top to bottom (Home is always last)</div><div id="order"></div></div>
-
-<div class="card"><h2>🧩 5 · BARS &amp; NAV: LAYOUT AND HOME</h2><div id="lay"></div></div>
-<div class="card"><h2>🔣 5 · BARS &amp; NAV: RAIL GLYPHS</h2><div class="note">Pick the icon for each rail button. First one is the Ford original.</div><div id="glyphs"></div></div>
-<div class="card"><h2>♻️ RESET AND BACKUP</h2><div class="row"><button class="sm" id="undo">↩ Undo last change</button><button class="sm" id="hist">🕘 Earlier versions</button><button class="sm" id="rsprof">Reset this profile</button><button class="sm" id="rsfx">Reset effects</button><button class="sm" id="rsall">Reset everything</button></div><div class="row" style="margin-top:8px"><button class="sm" id="exp">Export profiles</button><button class="sm" id="imp">Import profiles</button></div><input type="file" id="impf" accept=".json,application/json" class="hide"><div class="note" id="rsst" style="margin-top:6px"></div></div>
-
+<div class="card" data-g="1" id="look"></div>
+<div class="card" data-g="2" id="rail"></div>
+<div class="card" data-g="3" id="homeui"></div>
+<div class="card" data-g="4" id="fine"><div id="fxsl"></div><div id="orig"><h2>ORIGINAL STYLE ONLY</h2><div class="row" id="looks"></div><div class="row" style="margin:10px 0"><input type="color" id="accent" style="width:60px;height:44px;padding:2px;border-radius:10px"><span class="note">Accent</span></div></div>
+<h2>COLOUR OF ONE PART</h2><div class="row" id="tabs"></div><div id="sliders"></div><div class="row"><button class="sm" id="reset">Reset this part</button></div></div>
+<div class="card" data-g="5"><div class="row"><button class="sm" id="undo">↩ Undo last change</button><button class="sm" id="hist">🕘 Earlier versions</button></div><div class="row" style="margin-top:12px"><button class="sm" id="exp">Save a copy</button><button class="sm" id="imp">Load a copy</button><button class="sm" id="rsprof">Reset this profile's look</button></div><input type="file" id="impf" accept=".json,application/json" class="hide"><div class="note" id="rsst" style="margin-top:6px"></div></div>
+<input type="file" id="bgfile" accept="image/*" class="hide">
 <script>
 // Pairing: the box shows a code; scanning it opens this page with the key after the #. Kept on this phone only.
 var PKEY='';(function(){var m=/[#&]k=([0-9a-f]{32})\b/.exec(location.hash||'');try{if(m)localStorage.setItem('diKey',m[1]);PKEY=localStorage.getItem('diKey')||''}catch(e){}if(m){PKEY=m[1];try{history.replaceState(null,'',location.pathname)}catch(e){}window._justPaired=true}})();
 function kfetch(u,o){o=Object.assign({},o||{});o.headers=Object.assign({},o.headers||{});if(PKEY)o.headers['x-di-key']=PKEY;return fetch(u,o).then(function(r){if(r.status===401){needPair(true);throw new Error('pair')}needPair(false);return r})}
-function needPair(on){var e=document.getElementById('pairbox');if(!on){if(e)e.remove();return}if(e)return;e=document.createElement('div');e.id='pairbox';e.style.cssText='position:fixed;inset:0;background:#050a14;z-index:30;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:32px;font-size:17px;line-height:1.45';e.innerHTML='<b style="font-size:22px">Pair this phone</b><div>On the box, open Settings, then Profile &amp; Remote, then tap <b>Pair</b>. Scan the code with your phone\'s camera and open the link.</div><div style="color:#8aa3c4;font-size:14px">You only do this once. It stops anyone else changing your car.</div>';document.body.appendChild(e)}
+function needPair(on){var e=document.getElementById('pairbox');if(!on){if(e)e.remove();return}if(e)return;e=document.createElement('div');e.id='pairbox';e.style.cssText='position:fixed;inset:0;background:#050a14;z-index:30;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:32px;font-size:17px;line-height:1.45';e.innerHTML='<b style="font-size:22px">Pair this phone</b><div>On the box, open Settings, then Phone app, then tap <b>Pair a phone</b>. Scan the code with your phone\'s camera and open the link.</div><div style="color:#8aa3c4;font-size:14px">You only do this once. It stops anyone else changing your car.</div>';document.body.appendChild(e)}
 
 const LOOKS=[["Deep Impact","#10264a","#050a14"],["Stealth","#222","#050505"],["Red Line","#4a1018","#0a0204"],["Arctic","#6fa8d8","#10304a"]];
 const PARTS=[["cards","Cards"],["widgets","Widgets"],["nav","Nav bar"],["icons","Icons"],["text","Text"],["bar","Top bar"],["clock","Clock"],["bg","Background dim"]];
@@ -73,8 +61,8 @@ const gget=(p,m)=>{const x=(p.navGlyphs||'').split(',').find(e=>e.split(':')[0]=
 const gset=(p,m,n)=>{const l=(p.navGlyphs||'').split(',').filter(e=>e&&e.split(':')[0]!==m);if(n)l.push(m+':'+n);p.navGlyphs=l.join(',')};
 const gurl=(m,n)=>GL+(n?'di_g_'+m+'_'+n:'ford_'+m)+'.png';
 const MODS={settings:"Settings",apps:"Apps",climate:"Climate",audio:"Audio",nav:"Navigation",phone:"Phone",carlink:"Carlink"};
-const DEF_SYNC=()=>({bar:[215,60,30,92],clock:[210,100,95],clockOn:false,cards:[210,50,50,100],widgets:[210,50,50,100],nav:[210,50,50,100],icons:[0,0,100,100],text:[0,0,95,100],dim:0});
-const DEF_LAY=()=>({navCompact:true,navLeft:false,navHidden:'',topBarMode:0,showDate:true,showTemp:true,presetsRight:false,presets12:false,railOverProjection:true,autoHideNav:false,navShape:0,navWidth:74,navIconSize:30});
+const DEF_SYNC=()=>({bar:[215,60,30,92],clock:[210,100,95],clockOn:false,photo:0,red:0,cards:[210,50,50,100],widgets:[210,50,50,100],nav:[210,50,50,100],icons:[0,0,100,100],text:[0,0,95,100],dim:0});
+const DEF_LAY=()=>({navCompact:true,navLeft:false,navHidden:'',topBarMode:0,showDate:true,showTemp:true,presetsRight:false,presets12:false,railOverProjection:true,projPeek:true,autoHideNav:false,slimTopBar:true,startSource:0,keepRadio:true,navShape:0,navWidth:74,navIconSize:30});
 const NEWPROF=()=>({look:0,sync:Object.assign(DEF_SYNC(),{layout:DEF_LAY()}),navStyle:0,navOrder:"settings,apps,climate,audio,nav,phone,carlink",box:{accent:"#5DB4FF",bgUrl:'',syncPhotos:true},fx:{glow:0,shine:0,anim:0,press:false,hi:'',pulse:false,cycle:false,blur:0,dim:0,speed:50,round:0,set:6,lay:1}});
 const $=s=>document.querySelector(s);
 let doc=null, part='cards', dirty=false, timer=null, DEV='phone';
@@ -115,22 +103,31 @@ function syncBg(){const d=new Date(),doy=(d-new Date(d.getFullYear(),0,0))/864e5
  const f=(n<rise-40||n>=set+40)?'di_bg_a':n<rise+80?'di_bg_b_sunrise':n>=set-80?'di_bg_b_sunset':'di_bg_c';
  return 'https://raw.githubusercontent.com/Netskeee/deepimpact-releases/main/app/bg/'+f+'.jpg'}
 function preview(){
-  const p=cur(),s=p.sync,L=LOOKS[p.look]||LOOKS[0],hi=(k)=>part===k?'outline:3px solid #fff;':'opacity:.9;',L2=s.layout,ord=p.navOrder.split(',').filter(m=>m==='settings'||!L2.navHidden.split(',').includes(m)).concat(['home']);
-  const F=p.fx,rd=8+F.round*0.2,gc=F.hi||p.box.accent,gl=F.glow?`box-shadow:0 0 ${4+F.glow/6}px ${F.glow/40}px ${gc}${Math.round(40+F.glow*1.5).toString(16).slice(0,2).padStart(2,'0')};border-color:${gc};`:'',sh=F.shine?`<div class="shine" style="opacity:${F.shine/100}"></div>`:'';
-  const chip=(x,y,w,h)=>`<div data-hit="widgets" style="position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;border-radius:${rd}px;background:${tint('widgets',.30)};border:1px solid #ffffff55;${gl}${hi('widgets')}overflow:hidden">${sh}</div>`;
-  const RW=L2.navCompact?L2.navWidth:168,RI=L2.autoHideNav?0:RW+(L2.navCompact&&L2.navShape===3?0:8)+8,RDX=L2.navLeft?RI-8:0;
-  let h=`<div style="position:absolute;inset:-10px;filter:blur(${F.blur/8}px);background:${(!p.box.syncPhotos&&p.box.bgUrl)?`url(${p.box.bgUrl}) center/cover`:`url(${LIVE||syncBg()}) center/cover`}"></div>${F.anim?`<div style="position:absolute;inset:0;background:${F.anim!==2?`linear-gradient(120deg,${gc}55,transparent 40%,${gc}33 70%,transparent)`:`radial-gradient(circle at 50% 50%,${gc}66,transparent 70%)`};background-size:300% 300%;animation:${F.anim!==2?'aur 9s ease-in-out infinite':'pul 4s ease-in-out infinite'}"></div>`:''}<div data-hit="bg" style="position:absolute;inset:0;background:#000;opacity:${Math.max(s.dim/100*0.6,F.dim/100*0.7)};${part==='bg'?'outline:3px solid #fff;outline-offset:-3px':''}"></div>
-  <div data-hit="bar" style="position:absolute;left:0;top:0;right:0;height:40px;background:${barcol()}"></div>
-  <div data-hit="clock" style="position:absolute;left:24px;top:44px;font-size:68px;line-height:72px;font-weight:700;color:${s.clockOn?hsla(s.clock[0],s.clock[1]/100,s.clock[2]/100,1):ptext()}">06:26</div><div style="position:absolute;left:26px;top:120px;font-size:16px;line-height:20px;letter-spacing:3px;color:${ptext()}">MONDAY 21 DECEMBER</div>
-  <div data-hit="cards" style="position:absolute;left:20px;top:154px;width:232px;height:130px;border-radius:${rd+4}px;background:${tint('cards',.22)};border:1px solid #ffffff55;${gl}${hi('cards')}overflow:hidden">${sh}<div style="padding:10px;font-size:14px;color:${ptext()}">NOW PLAYING<br><span style="font-size:24px">HEART DANCE</span></div></div>
-  ${[0,1,2].map(i=>chip(30+i*72,232,64,40)).join('')}${[0,1,2,3,4,5].map(i=>chip(20+i*100,300,92,40)).join('')}
-  <div data-hit="cards" style="position:absolute;left:${20+RDX}px;top:356px;width:${770-RI}px;height:104px;border-radius:${rd+4}px;background:${tint('cards',.22)};border:1px solid #ffffff55;${gl}${hi('cards')}overflow:hidden">${sh}<div style="padding:30px;font-size:30px;color:${ptext()}">Off &nbsp; AUTO &nbsp; − ▮▮▮▮ +</div></div>
-  ${(()=>{const W=L2.navCompact?L2.navWidth:168,sh=L2.navCompact?L2.navShape:0,I=L2.navIconSize,side=L2.navLeft?'left':'right',fl=sh===3;
-  const bgc=`background:${navg()};border:1px solid #ffffff66;`;
-  const ST=Math.min(54,(L2.navCompact?408:408)/ord.length);let r=`<div data-hit="nav" style="position:absolute;${side}:${fl?0:8}px;top:${fl?40:48}px;width:${W}px;bottom:${fl?0:8}px;${L2.autoHideNav?'opacity:.35;':''}${hi('nav')}">`;
-  if(sh<4||sh>=6&&sh!==7)r+=`<div style="position:absolute;inset:${fl?0:5}px;${sh===6?'border:3px solid #6CC6FF;':sh===10?'border-left:5px solid #6CC6FF;border-right:5px solid #6CC6FF;background:'+navg()+';':bgc}${sh===9?'opacity:.55;':''}border-radius:${sh===0?Math.min(34,W/2):sh===1?16:sh===6?24:sh===9?20:0}px;box-sizing:border-box"></div>`;
-  r+=ord.map((m,i)=>`${sh===4||sh===7?`<div style="position:absolute;left:3px;right:3px;top:${4+i*ST}px;height:${ST-6}px;border-radius:${sh===7?22:12}px;${bgc}box-sizing:border-box"></div>`:''}<div data-hit="icons" style="position:absolute;left:${(W-I)/2}px;top:${4+ST/2-3-I/2+i*ST}px;width:${I}px;height:${I}px;border-radius:${I/2}px;background:${picon()};${gget(p,m)?`-webkit-mask:url(${gurl(m,gget(p,m))}) center/contain no-repeat;mask:url(${gurl(m,gget(p,m))}) center/contain no-repeat;`:`border-radius:${I/2}px;`}${part==='icons'?'filter:drop-shadow(0 0 2px #fff);':''}opacity:.9" title="${m}"></div>`).join('');
-  return r+'</div>'})()}`;
+  const p=cur(),s=p.sync,F=p.fx,S=F.set==null?6:F.set,C=S?SETC[S]:null,lay=F.lay==null?1:F.lay,L2=s.layout,hi=k=>part===k&&TAB===4?'outline:3px solid #fff;':'';
+  const ord=p.navOrder.split(',').filter(m=>m==='settings'||!L2.navHidden.split(',').includes(m)).concat(['home']);
+  const acc=C?(p.box.more&&hexOf(p.box.more['L'+lay+'_acc']))||C[4]:p.box.accent,gc=F.hi||acc,show=lay===2;
+  const rd=(C?(show?18:S===6?0:C[5]*3):8)+F.round*0.2,txt=C?'#f2f5fa':ptext();
+  const gl=F.glow?`box-shadow:0 0 ${4+F.glow/6}px ${F.glow/40}px ${gc}${Math.round(40+F.glow*1.5).toString(16).slice(0,2).padStart(2,'0')};`:'',sh=F.shine?`<div class="shine" style="opacity:${F.shine/100}"></div>`:'';
+  const cut=S===6&&!show?'clip-path:polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px);':'';
+  const face=(part,l0)=>C?(show&&S===6?'background:linear-gradient(#3a3b3f,#222327);border:1px solid #ffffff30;':`background:linear-gradient(${C[0]},${C[1]});border:1px solid ${C[2]};`):`background:${tint(part,l0)};border:1px solid #ffffff55;`;
+  const box=(x,y,w,h,inner,k)=>`<div data-hit="${k||'cards'}" style="position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;border-radius:${rd}px;${face(k||'cards',k?.30:.22)}${cut}${gl}${hi(k||'cards')}overflow:hidden;box-sizing:border-box;color:${txt}">${sh}${inner||''}</div>`;
+  const btn=(x,y,w,h,on,t)=>C?`<div data-hit="widgets" style="position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;border-radius:${Math.min(rd,12)}px;background:${on?acc:C[3]};box-sizing:border-box;text-align:center;line-height:${h}px;font-size:15px;color:${on&&[2,3,4].includes(S)?'#101318':'#fff'}">${t||''}</div>`:box(x,y,w,h,t?`<div style="text-align:center;line-height:${h}px;font-size:15px">${t}</div>`:'','widgets');
+  const RW=L2.navCompact?L2.navWidth:168,RI=L2.autoHideNav?0:RW+(L2.navCompact&&L2.navShape===3?0:8)+8,RDX=L2.navLeft?RI-8:0,W=800-RI;
+  const bgi=(!p.box.syncPhotos&&p.box.bgUrl)?p.box.bgUrl:(LIVE||syncBg());
+  let h=show?`<div data-hit="bg" style="position:absolute;inset:0;background:radial-gradient(circle at 30% 60%,#3a3b3f,#0c0d0f 75%)"></div><svg viewBox="0 0 400 240" style="position:absolute;left:${RDX+4}px;top:140px;width:${W*.52}px"><ellipse cx="200" cy="165" rx="185" ry="50" fill="${acc}22" stroke="${acc}" stroke-width="5"/><path d="M52 165v-34c0-8 6-13 14-14l44-8 40-34c6-5 13-7 21-7h84c10 0 19 4 26 11l32 30 28 7c10 3 16 10 16 20v29z" fill="#2350b8"/><path d="M128 108l30-24c4-3 9-5 14-5h34v29zM216 79h34c7 0 13 3 18 7l22 22h-74z" fill="#0b1220"/><circle cx="112" cy="166" r="25" fill="#111"/><circle cx="112" cy="166" r="15" fill="#aab"/><circle cx="300" cy="166" r="25" fill="#111"/><circle cx="300" cy="166" r="15" fill="#aab"/></svg>`
+   :`<div style="position:absolute;inset:-10px;filter:blur(${F.blur/8}px);background:url(${bgi}) center/cover"></div>${F.anim?`<div style="position:absolute;inset:0;background:${F.anim!==2?`linear-gradient(120deg,${gc}55,transparent 40%,${gc}33 70%,transparent)`:`radial-gradient(circle at 50% 50%,${gc}66,transparent 70%)`};background-size:300% 300%;animation:${F.anim!==2?'aur 9s ease-in-out infinite':'pul 4s ease-in-out infinite'}"></div>`:''}<div data-hit="bg" style="position:absolute;inset:0;background:#000;opacity:${Math.max(s.dim/100*0.6,F.dim/100*0.7)};${hi('bg')}"></div>`;
+  h+=`<div data-hit="bar" style="position:absolute;left:0;top:0;right:0;height:40px;background:${C&&p.navStyle===0?C[1]:barcol()}"></div>`;
+  const np=(x,y,w,hh)=>box(x,y,w,hh,`<div style="padding:14px 16px;font-size:14px;opacity:.75">DAB</div><div style="padding:0 16px;font-size:26px">Heart Dance</div>`)+[0,1,2].map(i=>btn(x+14+i*((w-28)/3),y+hh-54,(w-28)/3-8,42,i===1,['◀','▮▮','▶'][i])).join('');
+  const clk=(x,y,sz)=>`<div data-hit="clock" style="position:absolute;left:${x}px;top:${y}px;font-size:${sz}px;line-height:1;font-weight:500;color:${s.clockOn?hsla(s.clock[0],s.clock[1]/100,s.clock[2]/100,1):txt};${hi('clock')}">10:09</div>`;
+  const X=20+RDX,WW=W-34;
+  if(show)h+=clk(X,56,62)+np(X+WW*.58,52,WW*.42,140)+box(X+WW*.58,204,WW*.42,182)+[0,1,2,3,4,5].map(i=>btn(X+WW*.58+12+(i%2)*((WW*.42-24)/2),216+Math.floor(i/2)*56,(WW*.42-24)/2-8,46,i===1)).join('');
+  else h+=clk(X,lay===1?60:56,lay===1?96:74)+np(X,lay===1?172:154,lay===1?300:240,140)+[0,1,2,3,4,5].map(i=>lay===1?btn(X+316+(i%3)*((WW-316)/3),172+Math.floor(i/3)*72,(WW-316)/3-8,60,i===1):btn(X+i*(WW/6),304,WW/6-8,40,i===1)).join('');
+  h+=box(X,lay===1?328:show?396:356,WW,lay===1?132:show?72:104)+[0,1,2,3,4,5].map(i=>btn(X+14+i*((WW-28)/6),lay===1?362:show?408:380,(WW-28)/6-8,lay===1?64:48,i===3,['−','21°','+','A/C','−','+'][i])).join('');
+  h+=(()=>{const W=L2.navCompact?L2.navWidth:168,sh=L2.navCompact?L2.navShape:0,I=L2.navIconSize,side=L2.navLeft?'left':'right',fl=sh===3,nb=C?C[1]:navg();
+  const bgc=`background:${nb};border:1px solid ${C?'#ffffff2e':'#ffffff66'};`,ST=Math.min(54,408/ord.length);let r=`<div data-hit="nav" style="position:absolute;${side}:${fl?0:8}px;top:${fl?40:48}px;width:${W}px;bottom:${fl?0:8}px;${L2.autoHideNav?'opacity:.35;':''}${hi('nav')}">`;
+  if(sh<4||sh>=6&&sh!==7)r+=`<div style="position:absolute;inset:${fl?0:5}px;${sh===6?`border:3px solid ${acc};`:sh===10?`border-left:5px solid ${acc};border-right:5px solid ${acc};background:${nb};`:bgc}${sh===9?'opacity:.55;':''}border-radius:${sh===0?Math.min(34,W/2):sh===1?16:sh===6?24:sh===9?20:0}px;box-sizing:border-box"></div>`;
+  r+=ord.map((m,i)=>`${m==='home'?`<div style="position:absolute;left:5px;right:5px;top:${4+i*ST}px;height:${ST-6}px;border-radius:10px;background:${acc}"></div>`:sh===4||sh===7?`<div style="position:absolute;left:3px;right:3px;top:${4+i*ST}px;height:${ST-6}px;border-radius:${sh===7?22:12}px;${bgc}box-sizing:border-box"></div>`:''}<div data-hit="icons" style="position:absolute;left:${(W-I)/2}px;top:${4+ST/2-3-I/2+i*ST}px;width:${I}px;height:${I}px;background:${C?'#fff':picon()};-webkit-mask:url(${gurl(m,gget(p,m)||1)}) center/contain no-repeat;mask:url(${gurl(m,gget(p,m)||1)}) center/contain no-repeat;${hi('icons')}" title="${m}"></div>`).join('');
+  return r+'</div>'})();
   $('#scene').innerHTML=h;const w=$('#pvbox').clientWidth;$('#scene').style.transform=`scale(${w/800})`}
 
 // ---------- visual thumbnails ----------
@@ -168,21 +165,45 @@ function layThumb0(i){const r=(x,y,w,h,o)=>`<rect x="${x}" y="${y}" width="${w}"
  return `<svg width="62" height="38" viewBox="0 0 62 38"><rect width="62" height="38" rx="4" fill="#0b1a33" stroke="#1d3a66"/>${i?r(4,5,18,7,.9)+r(4,16,24,9)+r(4,28,54,7):r(6,8,18,7,.9)+r(6,18,28,7)+r(13,28,36,6)}</svg>`}
 function modGlyph(m){return `<span style="display:inline-block;width:20px;height:20px;vertical-align:middle;margin-right:6px;background:#eaf3ff;-webkit-mask:url(${gurl(m,1)}) center/contain no-repeat;mask:url(${gurl(m,1)}) center/contain no-repeat"></span>`}
 const TB=(svg,lab,attrs,on)=>`<button class="sm tb ${on?'on':''}" ${attrs}>${svg}<span>${lab}</span></button>`;
-// ---------- controls ----------
+const hexOf=n=>n?'#'+(n&0xFFFFFF).toString(16).padStart(6,'0'):'',intOf=h=>(0xFF000000|parseInt(h.slice(1),16))|0;
+const BRIGHT=['#e8001d','#ff4a3d','#ff7a1a','#ffb054','#2fbf71','#12b5c9','#2f8fff','#8b5cff','#e0409b','#ffffff'];
+const LEVELS=[[0,0,0],[25,0,0],[50,35,1]];
+let TAB=null,ALL=false;                    // open page, and whether its "More" is open
+const opts=(names,on,attr)=>`<div class="row">${names.map((n,i)=>`<button class="sm ${on===i?'on':''}" ${attr}="${i}">${n}</button>`).join('')}</div>`,H=t=>`<h2>${t}</h2>`,MORE=t=>`<div class="row" style="margin-top:16px"><button class="sm" data-more="1" style="flex:1">${ALL?'Less':t}</button></div>`,TOG=(t,on,a)=>`<div class="ord"><b>${t}</b><button class="sm ${on?'on':''}" ${a}>${on?'On':'Off'}</button></div>`;
 function render(){
-  $('#prof').innerHTML=Object.keys(doc.profiles).map(n=>`<option ${n===doc.active?'selected':''}>${n}</option>`).join('');
-  $('#looks').innerHTML=LOOKS.map((l,i)=>`<button class="tb ${cur().look===i?'on':''}" data-i="${i}">${lookThumb(i)}<span>${l[0]}</span></button>`).join('');
-  $('#tabs').innerHTML=PARTS.map(p=>`<button class="sm ${part===p[0]?'on':''}" data-p="${p[0]}">${p[1]}</button>`).join('');
-  $('#bars').innerHTML=BARS.map((b,i)=>TB(barThumb(i),b,`data-i="${i}"`,cur().navStyle===i)).join('');
-  const o=cur().navOrder.split(',');$('#order').innerHTML=o.map((m,i)=>`<div class="ord"><b>${MODS[m]||m}</b><button class="sm" data-i="${i}" data-d="-1" ${i?'':'disabled'}>▲</button><button class="sm" data-i="${i}" data-d="1" ${i<o.length-1?'':'disabled'}>▼</button></div>`).join('');
-  $('#accent').value=cur().box.accent;$('#accv').textContent=cur().box.accent;{const names=Object.keys(doc.profiles),opt=v=>names.map(n=>`<option ${n===v?'selected':''}>${n}</option>`).join('');$('#autoday').innerHTML=opt(doc.auto.day);$('#autonight').innerHTML=opt(doc.auto.night);const ao=$('#autoon');ao.textContent=doc.auto.on?'On':'Off';ao.className='sm '+(doc.auto.on?'on':'')}
-  $('#glyphs').innerHTML=GMODS.map(m=>`<div class="ord"><b>${m==='home'?'Home':modGlyph(m)+MODS[m]}</b>${[0,1,2,3].map(n=>`<button class="sm ${gget(cur(),m)===n?'on':''}" data-gm="${m}" data-gn="${n}" style="padding:6px;min-width:46px">${n?'':'<span style="display:block;width:22px;height:22px;margin:4px auto;border:3px solid #eaf3ff;border-radius:50%;box-sizing:border-box" title="Ford original"></span>'}${n?`<span style="display:block;width:30px;height:30px;background:#eaf3ff;-webkit-mask:url(${gurl(m,n)}) center/contain no-repeat;mask:url(${gurl(m,n)}) center/contain no-repeat"></span>`:''}</button>`).join('')}</div>`).join('');
-  sliders();layUI();fxUI();preview()}
+  const names=Object.keys(doc.profiles),p=cur(),f=p.fx,L=p.sync.layout,set=f.set==null?6:f.set,lay=f.lay==null?1:f.lay,m=p.box.more;
+  const esc=n=>n.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+  $('#prof').innerHTML=names.map(n=>`<button class="${n===doc.active?'on':''}" data-prof="${esc(n)}">${esc(n)}</button>`).join('');
+  {const opt=v=>names.map(n=>`<option ${n===v?'selected':''}>${esc(n)}</option>`).join('');$('#autoday').innerHTML=opt(doc.auto.day);$('#autonight').innerHTML=opt(doc.auto.night);const ao=$('#autoon');ao.textContent=doc.auto.on?'On':'Off';ao.className='sm '+(doc.auto.on?'on':'');$('#autopick').classList.toggle('hide',!doc.auto.on)}
+  // look
+  const acc=m?hexOf(m['L'+lay+'_acc']):'';
+  const lvl=LEVELS.findIndex(l=>f.glow===l[0]&&f.shine===l[1]&&f.anim===l[2]);
+  $('#look').innerHTML=H('LAYOUT')+`<div class="row">${LAYOUTS2.map((n,i)=>TB(layThumb(i),n,`data-hl="${i}"`,lay===i)).join('')}</div>`+H('STYLE')+`<div class="row">${SETS.map((n,i)=>TB(setThumb(i),n,`data-set="${i}"`,set===i)).join('')}</div>`
+   +(set&&m?H('COLOUR ON THE BOX')+`<div class="row"><button class="sm ${acc?'':'on'}" data-acc="">Style's own</button>${BRIGHT.map(c=>`<button class="sw ${acc===c?'on':''}" data-acc="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}</div>`:'')
+   +(set===6?H("SYNC'S RED")+opts(['Deep','Lighter'],p.sync.red|0,'data-red'):'')
+   +(lay===2?'<div class="note" style="margin-top:12px">Showroom puts the car on a stage, so it doesn\'t use a photo.</div>':H("SYNC'S PHOTO")+`<div class="row">${SPH.map((n,i)=>TB(spThumb(i),n,`data-sp="${i}"`,(p.sync.photo|0)===i)).join('')}</div>`+H("THE BOX'S PHOTO")+`<div class="row"><button class="sm ${p.box.syncPhotos?'on':''}" id="bgoff">Same as SYNC</button><button class="sm ${!p.box.syncPhotos&&p.box.bgUrl?'on':''}" id="bgup">One from this phone</button></div><div class="note" id="bgst" style="margin-top:6px"></div>`)
+   +H('EFFECTS')+opts(['None','Subtle','Lively'],lvl,'data-lvl')+`<div class="row" style="margin-top:16px"><button class="sm" data-go="4" style="flex:1">Fine tune</button></div>`;
+  // nav bar
+  const sz=[64,74,92].indexOf(L.navWidth),shp=ids=>`<div class="row">${ids.map(i=>TB(shapeThumb(i),i===99?'Blades':SHAPES[i],`data-shape="${i}"`,i===99?!L.navCompact:L.navCompact&&L.navShape===i)).join('')}</div>`,o=p.navOrder.split(','),hid=L.navHidden.split(',');
+  $('#rail').innerHTML=H('SHAPE')+shp(ALL?[3,0,4,5,1,2,6,7,8,9,10,99]:[3,0,4,5])+(L.navCompact?H('SIZE')+opts(['Slim','Medium','Wide'],sz,'data-size'):'')+H('SIDE')+opts(['Left','Right'],L.navLeft?0:1,'data-side')+H('ON SYNC')+opts(['Always there','Hides itself'],L.autoHideNav?1:0,'data-ah')+H('OVER THE BOX')+opts(['Always there','Just a tab','Never'],!L.railOverProjection?2:L.projPeek?1:0,'data-over')+MORE('More shapes, buttons and icons')
+   +(ALL?H('BUTTONS, TOP TO BOTTOM (HOME IS ALWAYS LAST)')+o.map((k,i)=>`<div class="ord"><b>${modGlyph(k)}${MODS[k]||k}</b><button class="sm" data-i="${i}" data-d="-1" ${i?'':'disabled'}>▲</button><button class="sm" data-i="${i}" data-d="1" ${i<o.length-1?'':'disabled'}>▼</button>${k==='settings'?'<button class="sm on" disabled>Shown</button>':`<button class="sm ${hid.includes(k)?'':'on'}" data-hide="${k}">${hid.includes(k)?'Hidden':'Shown'}</button>`}</div>`).join('')
+    +H('ICONS (FIRST ONE IS FORD\'S)')+GMODS.map(k=>`<div class="ord"><b>${k==='home'?'Home':MODS[k]}</b>${[0,1,2,3].map(n=>`<button class="sm ${gget(p,k)===n?'on':''}" data-gm="${k}" data-gn="${n}" style="padding:6px;min-width:46px">${n?`<span style="display:block;width:30px;height:30px;background:#eaf3ff;-webkit-mask:url(${gurl(k,n)}) center/contain no-repeat;mask:url(${gurl(k,n)}) center/contain no-repeat"></span>`:'<span style="display:block;width:22px;height:22px;margin:4px auto;border:3px solid #eaf3ff;border-radius:50%;box-sizing:border-box"></span>'}</button>`).join('')}</div>`).join(''):'');
+  // home, radio and top bar
+  $('#homeui').innerHTML=H('SYNC STARTS ON')+opts(['Last used','DAB','FM','AM','Bluetooth'],L.startSource|0,'data-src')+TOG('Keep the radio on when the box connects',L.keepRadio,'data-lay="keepRadio"')+TOG('12 presets, on two pages',L.presets12,'data-lay="presets12"')+(lay===0?TOG('Player and presets on the right',L.presetsRight,'data-lay="presetsRight"'):'')
+   +H('TOP BAR')+`<div class="row">${TOPS.map((n,i)=>TB(topThumb(i),n,`data-top="${i}"`,L.topBarMode===i)).join('')}</div>`+TOG('Date',L.showDate,'data-lay="showDate"')+TOG('Outside temperature',L.showTemp,'data-lay="showTemp"')+TOG('Thin, like the box',L.slimTopBar,'data-lay="slimTopBar"')+H('TOP BAR COLOUR')+`<div class="row">${BARS.map((b,i)=>TB(barThumb(i),b,`data-bar="${i}"`,p.navStyle===i)).join('')}</div>`;
+  // fine tune
+  const parts=set?PARTS.filter(x=>['bar','clock','bg'].includes(x[0])):PARTS;if(!parts.some(x=>x[0]===part))part=parts[0][0];
+  $('#orig').classList.toggle('hide',set>0);
+  $('#looks').innerHTML=LOOKS.map((l,i)=>`<button class="tb ${p.look===i?'on':''}" data-i="${i}">${lookThumb(i)}<span>${l[0]}</span></button>`).join('');
+  $('#accent').value=p.box.accent;
+  $('#tabs').innerHTML=parts.map(x=>`<button class="sm ${part===x[0]?'on':''}" data-p="${x[0]}">${x[1]}</button>`).join('');
+  sliders();fxUI();preview()}
+
 function sliders(){
   const s=cur().sync,box=$('#sliders');box.innerHTML='';
   const add=(lab,val,min,max,grad,txt,fn)=>{const d=document.createElement('div');d.className='sl';d.innerHTML=`<label>${lab}</label><input type="range" min="${min}" max="${max}" value="${val}" style="background:${grad}"><input type="number" min="${min}" max="${max}" value="${val}" inputmode="numeric"><span>${(/^[0-9]+(°|%)/.exec(String(txt(val)))||['',''])[1]}</span>`;const r=d.querySelector('input[type=range]'),n=d.querySelector('input[type=number]');r.oninput=()=>{n.value=r.value;fn(+r.value);touch()};n.oninput=()=>{if(n.value==='')return;const v=Math.max(min,Math.min(max,+n.value));r.value=v;fn(v);touch()};n.onblur=()=>{n.value=r.value};box.appendChild(d)};
   const std=v=>v===50?'standard':v,paint=part==='icons'||part==='text';
-  if(part==='bar'){const b=s.bar,f=fn=>v=>{fn(v);cur().navStyle=6;$('#bars').querySelectorAll('button').forEach((x,i)=>x.classList.toggle('on',i===6))};
+  if(part==='bar'){const b=s.bar,f=fn=>v=>{fn(v);cur().navStyle=6;document.querySelectorAll('[data-bar]').forEach((x,i)=>x.classList.toggle('on',i===6))};
    add('Colour',b[0],0,360,'linear-gradient(90deg,#f33,#fc3,#3f6,#3cf,#36f,#c3f,#f33)',v=>v+'°',f(v=>b[0]=v));
    add('Saturation',b[1],0,100,'linear-gradient(90deg,#808890,#2f8fff)',v=>v,f(v=>b[1]=v));
    add('Brightness',b[2],0,100,'linear-gradient(90deg,#000,#2f8fff,#fff)',v=>v,f(v=>b[2]=v));
@@ -199,52 +220,47 @@ function sliders(){
   add('Brightness',a[2],0,100,'linear-gradient(90deg,#000,#2f8fff,#fff)',v=>paint?v:std(v),v=>a[2]=v);
   if(!paint)add('Transparency',a[3],30,100,'linear-gradient(90deg,#102a50,#2f8fff)',v=>v+'% solid',v=>a[3]=v)}
 
-const LAYS=[["navCompact","Icons-only rail"],["navLeft","Rail on the left"],["autoHideNav","Auto-hide rail"],["railOverProjection","Rail over Carlink / Android Auto"],["presetsRight","Presets on the right"],["presets12","Two pages of presets"],["showDate","Show date"],["showTemp","Show temperature"]];
 const TOPS=["Time left","Time right","Centred","All left"];
 
 const SPH=['Electric','Time of day','Grey','Diamond','Dots'];
 function spThumb(i){const c=['#0a3f9e','#123a6b','#4a5058','#2a2f36','#20242a'][i];return `<svg viewBox="0 0 60 36" width="60" height="36"><rect width="60" height="36" rx="4" fill="${c}"/>${i===0?'<path d="M2 26 14 12 20 19 32 5 40 15 58 7" stroke="#6fd0ff" stroke-width="1.6" fill="none"/>':i===1?'<circle cx="44" cy="20" r="6" fill="#ffb054"/><rect y="24" width="60" height="12" fill="#0a1a30"/>':i===3?'<path d="M10 18 20 8 30 18 20 28ZM30 18 40 8 50 18 40 28Z" stroke="#8a93a0" fill="none"/>':i===4?[12,24,36,48].map(x=>[10,18,26].map(y=>`<circle cx="${x}" cy="${y}" r="1.6" fill="#8a93a0"/>`).join('')).join(''):''}</svg>`}
-function fxUI(){const f=cur().fx;const sl=(k,lab)=>`<div class="sl"><label>${lab}</label><input type="range" min="0" max="100" value="${f[k]}" data-fx="${k}" style="background:linear-gradient(90deg,#102a50,#2f8fff)"><input type="number" min="0" max="100" value="${f[k]}" data-fxn="${k}" inputmode="numeric"><span>%</span></div>`;
- $('#fxui').innerHTML=`<div class="note" style="margin:0 0 4px">Asset set: cards, buttons and colours</div><div class="row">${SETS.map((n,i)=>TB(setThumb(i),n,`data-set="${i}"`,(f.set==null?6:f.set)===i)).join('')}</div><div class="note" style="margin:10px 0 4px">Layout: Home, Controls and All apps</div><div class="row">${LAYOUTS2.map((n,i)=>TB(layThumb(i),n,`data-hl="${i}"`,(f.lay==null?1:f.lay)===i)).join('')}</div><div class="note" style="margin:8px 0 12px">Showroom needs box 4.43 and is on the box only for now; SYNC keeps its own layout until it gets a version. The preview above still draws the Original look.</div><div class="note" style="margin:10px 0 4px">SYNC's photo (6.5)</div><div class="row">${SPH.map((n,i)=>TB(spThumb(i),n,`data-sp="${i}"`,(cur().sync.photo|0)===i)).join('')}</div><div style="height:12px"></div>`+sl('glow','Glow outlines')+sl('shine','Glass shine')+sl('speed','Animation speed')+sl('blur','Background blur')+sl('dim','Background darkness')+sl('round','Card roundness')+`<div class="note" style="margin:6px 0 4px">Card style (box, Original set only)</div><div class="row">${['Glass','Solid','Outline','Flat'].map((n,i)=>TB(cardThumb(i),n,`data-cs="${i}"`,(f.style|0)===i)).join('')}</div>`+
- `<div class="note" style="margin:6px 0 4px">Animated background</div><div class="row">${['Off','Aurora','Pulse','Stars'].map((n,i)=>TB(animThumb(i),n,`data-anim="${i}"`,f.anim===i)).join('')}</div>`+
- `<div class="ord" style="margin-top:8px"><b>Breathing glow</b><button class="sm ${f.pulse?'on':''}" data-tg="pulse">${f.pulse?'On':'Off'}</button></div><div class="ord"><b>Colour-cycling glow (box)</b><button class="sm ${f.cycle?'on':''}" data-tg="cycle">${f.cycle?'On':'Off'}</button></div><div class="ord"><b>Press animation (tiles shrink when tapped)</b><button class="sm ${f.press?'on':''}" data-press="1">${f.press?'On':'Off'}</button></div>`+
- `<div class="note" style="margin:10px 0 4px">Highlight colour (glow, sheen and selected items)</div><div class="row"><input type="color" id="hicol" value="${f.hi||cur().box.accent}" style="width:60px;height:44px;padding:2px;border-radius:10px"><button class="sm ${f.hi?'':'on'}" data-hi="0">Use accent</button></div>
- <div class="note" style="margin-top:6px">The box shows all of these. SYNC shows glow, breathing glow, sheen, the moving background (Stars = Aurora) and the highlight colour.</div>`;
+function fxUI(){const f=cur().fx,sl=(k,lab)=>`<div class="sl"><label>${lab}</label><input type="range" min="0" max="100" value="${f[k]}" data-fx="${k}" style="background:linear-gradient(90deg,#102a50,#2f8fff)"><input type="number" min="0" max="100" value="${f[k]}" inputmode="numeric"><span>%</span></div>`;
+ $('#fxsl').innerHTML=H('EFFECTS')+`<div class="row">${['Off','Aurora','Pulse','Stars'].map((n,i)=>TB(animThumb(i),n,`data-anim="${i}"`,f.anim===i)).join('')}</div>`+sl('glow','Glow')+sl('shine','Shine')+sl('speed','Speed')+sl('round','Rounder')+(f.lay===2?'':sl('blur','Blur photo')+sl('dim','Darker photo'))+TOG('Glow breathes',f.pulse,'data-tg="pulse"')+TOG('Glow changes colour (box)',f.cycle,'data-tg="cycle"')
+ +`<div class="row" style="margin-top:8px;align-items:center"><input type="color" id="hicol" value="${f.hi||cur().box.accent}" style="width:60px;height:44px;padding:2px;border-radius:10px"><button class="sm ${f.hi?'':'on'}" data-hi="0">Same as the accent</button><span class="note">Glow colour</span></div>`+((f.set|0)===0?H('CARDS')+`<div class="row">${['Glass','Solid','Outline','Flat'].map((n,i)=>TB(cardThumb(i),n,`data-cs="${i}"`,(f.style|0)===i)).join('')}</div>`:'');
  document.querySelectorAll('[data-fx]').forEach(r=>{const n=r.nextElementSibling;r.oninput=()=>{f[r.dataset.fx]=+r.value;n.value=r.value;touch()};n.oninput=()=>{if(n.value==='')return;const v=Math.max(0,Math.min(100,+n.value));r.value=v;f[r.dataset.fx]=v;touch()};n.onblur=()=>{n.value=r.value}});
  const hc=$('#hicol');hc.oninput=()=>{f.hi=hc.value.toUpperCase();touch()}}
 const SHAPES=['Pill','Rounded','Square','Flat bar','Tiles','No background','Neon outline','Floating pills','V1 chamfer','Glass','Accent edges']
-const ANGLED='Angled blades (full rail)';;
-function layUI(){const l=cur().sync.layout,h=cur().sync.layout.navHidden.split(',');
- let t=LAYS.map(x=>`<div class="ord"><b>${x[1]}</b><button class="sm ${l[x[0]]?'on':''}" data-lay="${x[0]}">${l[x[0]]?'On':'Off'}</button></div>`).join('');
- t+=`<div class="note" style="margin:10px 0 4px">Rail shape (icons-only rail)</div><div class="row">${SHAPES.map((n,i)=>TB(shapeThumb(i),n,`data-shape="${i}"`,l.navCompact&&l.navShape===i)).join('')}${TB(shapeThumb(99),'Angled blades',`data-shape="99"`,!l.navCompact)}</div>`;
- const nsl=(k,lab,mn,mx)=>`<div class="sl"><label>${lab}</label><input type="range" min="${mn}" max="${mx}" value="${l[k]}" data-ln="${k}" style="background:linear-gradient(90deg,#102a50,#2f8fff)"><input type="number" min="${mn}" max="${mx}" value="${l[k]}" inputmode="numeric"><span>px</span></div>`;
- t+=nsl('navWidth','Rail thickness',56,120)+nsl('navIconSize','Icon size',20,44)+`<div class="note">The Now Playing, presets and climate cards resize to fit the rail.</div>`;
- t+=`<div class="note" style="margin:10px 0 4px">Top bar</div><div class="row">${TOPS.map((n,i)=>TB(topThumb(i),n,`data-top="${i}"`,l.topBarMode===i)).join('')}</div>`;
- t+=`<div class="note" style="margin:10px 0 4px">Rail icons shown (Settings always stays)</div><div class="row">${Object.keys(MODS).filter(m=>m!=='settings').map(m=>`<button class="sm ${h.includes(m)?'':'on'}" data-hide="${m}">${modGlyph(m)}${MODS[m]}</button>`).join('')}</div>`;
- $('#lay').innerHTML=t;
- document.querySelectorAll('[data-ln]').forEach(r=>{const n=r.nextElementSibling,mn=+r.min,mx=+r.max,k=r.dataset.ln;r.oninput=()=>{n.value=r.value;l[k]=+r.value;touch()};n.oninput=()=>{if(n.value==='')return;const v=Math.max(mn,Math.min(mx,+n.value));r.value=v;l[k]=v;touch()};n.onblur=()=>{n.value=r.value}})}
 function shrink(file){return new Promise((ok,no)=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=800;c.height=480;const g=c.getContext('2d');const r=Math.max(800/im.width,480/im.height),w=im.width*r,h=im.height*r;g.drawImage(im,(800-w)/2,(480-h)/2,w,h);ok(c.toDataURL('image/jpeg',0.85).split(',')[1])};im.onerror=no;im.src=URL.createObjectURL(file)})}
 async function upBg(file){$('#bgst').textContent='Uploading...';try{const d=await shrink(file);const r=await kfetch('/api/bg',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({data:d})});const j=await r.json();if(!j.url)throw 0;const b=cur().box;b.bgUrl=j.url;b.syncPhotos=false;touch();render();$('#bgst').textContent='Done: the box picks it up within 30 seconds'}catch(e){$('#bgst').textContent='Upload failed'}}
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!doc)return;const p=cur();
   if(t.dataset.sp){cur().sync.photo=+t.dataset.sp;touch();render();return}
-  if(t.dataset.set){cur().fx.set=+t.dataset.set;touch();render();return}
-  if(t.dataset.hl){cur().fx.lay=+t.dataset.hl;touch();render();return}
+  if(t.dataset.prof!==undefined){if(t.dataset.prof!==doc.active){doc.active=t.dataset.prof;touch();render()}return}
+  if(t.dataset.more){ALL=!ALL;render();return}
+  if(t.dataset.go){openTab(+t.dataset.go);return}
+  const L=p.sync.layout,lay=p.fx.lay==null?1:p.fx.lay,m=p.box.more,go=()=>{touch();render()};
+  if(t.dataset.set){p.fx.set=+t.dataset.set;return go()}
+  if(t.dataset.hl){const n=+t.dataset.hl;if(m&&n!==lay){m['L'+lay+'_set']=p.fx.set;const b=m['L'+n+'_set'];if(b!=null)p.fx.set=b}p.fx.lay=n;return go()}       // each layout remembers its style, as on the box
+  if(t.dataset.acc!==undefined){if(m){if(t.dataset.acc)m['L'+lay+'_acc']=intOf(t.dataset.acc);else delete m['L'+lay+'_acc']}return go()}
+  if(t.dataset.red){p.sync.red=+t.dataset.red;return go()}
+  if(t.dataset.lvl){const l=LEVELS[+t.dataset.lvl];Object.assign(p.fx,{glow:l[0],shine:l[1],anim:l[2],pulse:+t.dataset.lvl===2,cycle:false,press:+t.dataset.lvl>0});return go()}
+  if(t.dataset.size){const i=+t.dataset.size;L.navWidth=[64,74,92][i];L.navIconSize=[26,30,36][i];return go()}
+  if(t.dataset.side){L.navLeft=t.dataset.side==='0';return go()}
+  if(t.dataset.ah){L.autoHideNav=t.dataset.ah==='1';return go()}
+  if(t.dataset.over){const i=+t.dataset.over;L.railOverProjection=i!==2;L.projPeek=i!==0;return go()}
+  if(t.dataset.src){L.startSource=+t.dataset.src;return go()}
+  if(t.dataset.bar){p.navStyle=+t.dataset.bar;return go()}
   if(t.dataset.cs){cur().fx.style=+t.dataset.cs;touch();render();return}
   if(t.dataset.gm){gset(p,t.dataset.gm,+t.dataset.gn);touch();render();return}
   if(t.dataset.shape){const v=+t.dataset.shape,L=p.sync.layout;if(v===99)L.navCompact=false;else{L.navShape=v;L.navCompact=true}touch();render();return}
   if(t.dataset.tg){p.fx[t.dataset.tg]=!p.fx[t.dataset.tg];touch();render();return}
-  if(t.id==='pdup'){const n=(prompt('Name for the copy')||'').trim();if(n&&!doc.profiles[n]){doc.profiles[n]=JSON.parse(JSON.stringify(p));doc.active=n;touch();render()}return}
   if(t.id==='autoon'){doc.auto.on=!doc.auto.on;touch();render();return}
   if(t.id==='undo'){undo();return}
   if(t.id==='hist'){showHist();return}
   if(t.dataset.ver){restore(t.dataset.ver);return}
-  if(t.id==='rsprof'){if(confirm('Reset profile '+doc.active+' to defaults?')){doc.profiles[doc.active]=NEWPROF();touch();render();$('#rsst').textContent='Profile reset'}return}
-  if(t.id==='rsfx'){p.fx=NEWPROF().fx;touch();render();$('#rsst').textContent='Effects reset';return}
-  if(t.id==='rsall'){if(confirm('Reset EVERY profile to defaults? Names go back to Daily, Work, Night.')){const a=doc.auto;Object.assign(doc,{active:'Daily',auto:{on:false,day:'Daily',night:'Night'},profiles:{Daily:NEWPROF(),Work:NEWPROF(),Night:NEWPROF()}});touch();render();$('#rsst').textContent='Everything reset'}return}
+  if(t.id==='rsprof'){if(confirm('Put the look of '+doc.active+' back to how it came? Its dock, pages and apps stay.')){const k=p.box.more,n=NEWPROF();if(k){for(const x in k)if(/^L\d_|^card|^text$/.test(x))delete k[x];n.box.more=k}doc.profiles[doc.active]=n;touch();render();$('#rsst').textContent='Done'}return}
   if(t.id==='exp'){const b=new Blob([JSON.stringify(doc,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='deep-impact-profiles.json';a.click();$('#rsst').textContent='Exported';return}
   if(t.id==='imp'){$('#impf').click();return}
   if(t.dataset.anim){p.fx.anim=+t.dataset.anim;touch();render();return}
-  if(t.dataset.press){p.fx.press=!p.fx.press;touch();render();return}
   if(t.dataset.hi){p.fx.hi='';touch();render();return}
   if(t.dataset.lay){const l=p.sync.layout;l[t.dataset.lay]=!l[t.dataset.lay];touch();render();return}
   if(t.dataset.top){p.sync.layout.topBarMode=+t.dataset.top;touch();render();return}
@@ -253,46 +269,33 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
   if(t.id==='bgoff'){LIVE=null;p.box.syncPhotos=true;p.box.bgUrl='';touch();render();$('#bgst').textContent='Back to SYNC photos';return}
   if(t.parentElement.id==='looks'){p.look=+t.dataset.i;touch();render()}
   else if(t.parentElement.id==='tabs'){part=t.dataset.p;render()}
-  else if(t.parentElement.id==='bars'){p.navStyle=+t.dataset.i;touch();render()}
   else if(t.dataset.d){const o=p.navOrder.split(','),i=+t.dataset.i,j=i+ +t.dataset.d;[o[i],o[j]]=[o[j],o[i]];p.navOrder=o.join(',');touch();render()}
-  else if(t.id==='cpall'){if(['cards','widgets','nav'].includes(part)){['cards','widgets','nav'].forEach(k=>p.sync[k]=p.sync[part].slice());touch();render()}else alert('Pick Cards, Widgets or Nav bar first')}
   else if(t.id==='reset'){if(part==='bg')p.sync.dim=0;else if(part==='clock'){p.sync.clock=[210,100,95];p.sync.clockOn=false}else if(part==='bar'){p.sync.bar=[215,60,30,92];if(p.navStyle===6)p.navStyle=0}else p.sync[part]=DEF_SYNC()[part];touch();render()}
-  else if(t.id==='pnew'){const n=(prompt('Name for the new profile (starts with default colours)')||'').trim();if(n&&!doc.profiles[n]){doc.profiles[n]=NEWPROF();doc.active=n;touch();render()}}
-  else if(t.id==='pren'){const n=(prompt('New name',doc.active)||'').trim();if(n&&!doc.profiles[n]){doc.profiles[n]=p;delete doc.profiles[doc.active];doc.active=n;touch();render()}}
-  else if(t.id==='pdel'){if(Object.keys(doc.profiles).length<2){alert('Keep at least one profile');return}if(confirm('Delete profile '+doc.active+'?')){delete doc.profiles[doc.active];doc.active=Object.keys(doc.profiles)[0];touch();render()}}
+  else if(t.id==='pnew'){const n=(prompt('Name for the new profile. It starts as a copy of '+doc.active)||'').trim();if(n&&!doc.profiles[n]){doc.profiles[n]=JSON.parse(JSON.stringify(p));doc.active=n;touch();render()}}
+  else if(t.id==='pren'){const n=(prompt('New name',doc.active)||'').trim();if(n&&!doc.profiles[n]){const o=doc.active;doc.profiles=Object.fromEntries(Object.entries(doc.profiles).map(([k,v])=>[k===o?n:k,v]));for(const k of['day','night'])if(doc.auto[k]===o)doc.auto[k]=n;doc.active=n;touch();render()}}
+  else if(t.id==='pdel'){if(Object.keys(doc.profiles).length<2){alert('Keep at least one profile');return}if(confirm('Delete profile '+doc.active+'?')){const o=doc.active;delete doc.profiles[o];doc.active=Object.keys(doc.profiles)[0];for(const k of['day','night'])if(doc.auto[k]===o){doc.auto[k]=doc.active;doc.auto.on=false}touch();render()}}
 });
 $('#impf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text());if(!j.profiles)throw 0;if(!confirm('Replace all profiles with the imported ones?'))return;j.updated=Date.now();adopt(j);touch();$('#rsst').textContent='Imported'}catch(x){$('#rsst').textContent='That file is not a Deep Impact export'}};
 $('#autoday').onchange=e=>{doc.auto.day=e.target.value;touch()};$('#autonight').onchange=e=>{doc.auto.night=e.target.value;touch()};
 $('#bgfile').onchange=e=>{if(e.target.files[0])upBg(e.target.files[0]);e.target.value=''};
-$('#prof').onchange=e=>{doc.active=e.target.value;touch();render()};
-$('#accent').oninput=e=>{cur().box.accent=e.target.value.toUpperCase();$('#accv').textContent=cur().box.accent;touch();preview()};
+$('#accent').oninput=e=>{cur().box.accent=e.target.value.toUpperCase();touch()};
 addEventListener('resize',()=>doc&&preview());
 load(true)
 setInterval(()=>{if(doc&&!dirty)load()},20000);
 
-// menu tiles: same groups and order as the box settings
-(function(){const G=[['👤','Profile & Remote','1 ·'],['🎨','Colours','2 ·'],['🖼️','Background','3 ·'],['✨','Style & effects','4 ·'],['🧭','Bars & nav','5 ·'],['🧰','Tools','RESET']];
- const cards=[...document.querySelectorAll('.card')].filter(c=>c.querySelector('h2'));
- cards.forEach(c=>{const h=c.querySelector('h2').textContent;const k=G.findIndex(g=>h.includes(g[2]));c.dataset.g=k<0?5:k});
- const first=cards[0];if(!first)return;
+// menu: six tiles, the same idea as the box and SYNC
+const PAGES=[['👤','Profiles'],['🎨','Look'],['🧭','Nav bar'],['🏠','Home & top bar'],['🎛️','Fine tune'],['↩️','Undo & copies']];
+var openTab;(function(){
+ const cards=[...document.querySelectorAll('.card')],first=cards[0];
  const t=document.createElement('div');t.id='tiles';t.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px';
- t.innerHTML=G.map((g,i)=>`<button data-tile="${i}" style="padding:26px 8px;font-size:17px;line-height:1.6;border-radius:14px">${g[0]}<br>${g[1]}</button>`).join('');
- const b=document.createElement('button');b.id='gback';b.style.cssText='margin:10px;display:none;width:calc(100% - 20px)';
- first.parentNode.insertBefore(t,first);first.parentNode.insertBefore(b,first);
- function show(g){cards.forEach(c=>c.style.display=(g!==null&&+c.dataset.g===g)?'':'none');t.style.display=g===null?'grid':'none';b.style.display=g===null?'none':'block';if(g!==null)b.textContent='←  Menu:  '+G[g][1];try{sessionStorage.setItem('diG',g===null?'':g)}catch(e){}window.scrollTo(0,0)}
- t.onclick=e=>{const x=e.target.closest('[data-tile]');if(x)show(+x.dataset.tile)};b.onclick=()=>show(null);
- let st=null;try{const v=sessionStorage.getItem('diG');if(v!==null&&v!=='')st=+v}catch(e){}show(st);
- // collapsible sections (remembered for the session)
- let colSet={};try{colSet=JSON.parse(sessionStorage.getItem('diCol')||'{}')}catch(e){}
- const keyOf=c=>c.querySelector('h2').textContent.replace('▾','').trim();
- cards.forEach(c=>{const h=c.querySelector('h2'),k=keyOf(c);const sp=document.createElement('span');sp.className='chev';sp.textContent='▾';h.appendChild(sp);
-  if(colSet[k])c.classList.add('col');
-  h.onclick=()=>{c.classList.toggle('col');colSet[k]=c.classList.contains('col')?1:0;try{sessionStorage.setItem('diCol',JSON.stringify(colSet))}catch(e){}}});
- // tap a part of the preview -> open the matching menu section
- const TARGET={bg:['BACKGROUND','bg'],bar:['PICK THE PART','bar'],clock:['PICK THE PART','clock'],cards:['PICK THE PART','cards'],widgets:['PICK THE PART','widgets'],nav:['LAYOUT AND HOME','nav'],icons:['RAIL GLYPHS','icons']};
- document.getElementById('scene').addEventListener('click',e=>{const x=e.target.closest('[data-hit]');if(!x)return;const T=TARGET[x.dataset.hit];if(!T)return;
-  part=T[1];render();const c=cards.find(c=>keyOf(c).includes(T[0]));if(!c)return;
-  show(+c.dataset.g);c.classList.remove('col');colSet[keyOf(c)]=0;
-  {const pv=document.querySelector('.pvwrap').getBoundingClientRect().bottom;window.scrollTo({top:c.getBoundingClientRect().top+scrollY-pv-8,behavior:'smooth'})}c.style.boxShadow='0 0 0 2px #9fd3ff';setTimeout(()=>c.style.boxShadow='',1400)});
+ t.innerHTML=PAGES.map((g,i)=>`<button data-tile="${i}" style="padding:22px 8px;font-size:17px;line-height:1.6;border-radius:14px">${g[0]}<br>${g[1]}</button>`).join('');
+ const b=document.createElement('button');b.id='gback';b.style.cssText='margin:10px;width:calc(100% - 20px)';
+ first.before(t,b);
+ openTab=function(g){TAB=g;ALL=false;cards.forEach(c=>c.classList.toggle('hide',+c.dataset.g!==g));t.classList.toggle('hide',g!==null);b.classList.toggle('hide',g===null);if(g!==null)b.textContent='←  '+PAGES[g][1];try{sessionStorage.setItem('diG',g===null?'':g)}catch(e){}if(doc)render();window.scrollTo(0,0)};
+ t.onclick=e=>{const x=e.target.closest('[data-tile]');if(x)openTab(+x.dataset.tile)};b.onclick=()=>openTab(null);
+ let st=null;try{const v=sessionStorage.getItem('diG');if(v!==null&&v!=='')st=+v}catch(e){}openTab(st);
+ // tap a part of the preview: open the page that changes it
+ $('#scene').addEventListener('click',e=>{const x=e.target.closest('[data-hit]');if(!x||!doc)return;const h=x.dataset.hit,orig=(cur().fx.set|0)===0;
+  if(h==='bar')openTab(3);else if(h==='clock'){part='clock';openTab(4)}else if(h==='nav'||h==='icons')openTab(2);else if(orig&&h!=='bg'){part=h;openTab(4)}else openTab(1)});
 })();
 </script></body></html>

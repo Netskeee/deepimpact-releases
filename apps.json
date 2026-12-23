@@ -2,17 +2,17 @@
   "apps": [
     {
       "package": "uk.deepimpact.launcher",
-      "versionCode": 73,
-      "versionName": "4.36",
+      "versionCode": 74,
+      "versionName": "4.37",
       "url": "https://github.com/Netskeee/deepimpact-releases/raw/main/DeepImpact-Launcher.apk",
-      "sha256": "ac99aa61fbc18966efcaa68b63e693af98a5b7e85e23ccdeca98fffe629373cd"
+      "sha256": "18cad3c44ab1566209533fb4a22d24f5c2881cb6a87fed084174d88b03630e37"
     },
     {
       "package": "uk.deepimpact.files",
-      "versionCode": 4,
-      "versionName": "1.3",
+      "versionCode": 5,
+      "versionName": "1.4",
       "url": "https://github.com/Netskeee/deepimpact-releases/raw/main/DeepImpact-Files.apk",
-      "sha256": "554a6e5ac88e79e309ba97f1e5f6c71ad189964166a00da4b8c741e3150ad671"
+      "sha256": "81cd99a23a2e47db9f7ac29c9db2e9e1d19572d1da64a701d9e39eda65873194"
     }
   ]
 }

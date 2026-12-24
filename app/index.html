@@ -32,7 +32,7 @@ button.tb{display:inline-flex;flex-direction:column;align-items:center;gap:3px;p
 .shine{position:absolute;top:0;bottom:0;width:30%;background:linear-gradient(90deg,transparent,#fff8,transparent);animation:sw 3.5s linear infinite;pointer-events:none}
 </style></head><body>
 </div>
-<div class="top"><h1>DEEP IMPACT</h1><div id="stat" class="st">connecting…</div></div>
+<div class="top"><h1>DEEP IMPACT</h1><div style="display:flex;align-items:center;gap:10px"><div id="stat" class="st">connecting…</div><button class="sm hide" id="undo2" aria-label="Undo">↩ Undo</button></div></div>
 <div class="pvwrap"><div id="pvbox"><div id="scene"></div></div></div>
 
 <div class="card" data-g="0"><div class="note" style="margin-bottom:8px">Everything you change, here, on the box or on SYNC, is kept in the profile that's lit.</div><div class="row" id="prof"></div>
@@ -76,21 +76,24 @@ async function api(method,body,q){
   const j=await r.json().catch(()=>({}));return{s:r.status,j}}
 async function load(first){
   try{const r=await api('GET',null,first||!doc?'':'?since='+doc.updated);
-    if(r.j.empty){adopt(newDoc());await save(true);return}
+    if(r.j.empty){if(!doc)adopt(newDoc());status('waiting for the box');return}       // never sent by itself: it could land on top of the real one
     if(r.j.changed===false){status('synced','ok');return}
     if(r.j.profiles&&(!doc||r.j.updated>doc.updated)&&!dirty){adopt(r.j);status('updated from car','ok')}else if(!doc&&r.j.profiles)adopt(r.j);
     status('synced','ok');0
   }catch(e){status('offline','bad')}}
 var UNDO=[],END=null,_ulast=0;const cap=()=>JSON.stringify({profiles:doc.profiles,active:doc.active,auto:doc.auto});
 function snap(){const n=Date.now();if(END&&n-_ulast>2500){UNDO.push(END);if(UNDO.length>30)UNDO.shift()}_ulast=n;END=cap()}
-function undo(){if(!UNDO.length){status('nothing to undo');return}const o=JSON.parse(UNDO.pop());doc.profiles=o.profiles;doc.active=o.active;doc.auto=o.auto;for(const k in doc.profiles)fix(doc.profiles[k]);_ulast=0;touch();UNDO.pop();render()}
+function named(v){const n=(v||'').replace(/\|/g,'').trim();if(n&&n!==doc.active&&doc.profiles[n]){alert('There\'s already a '+n);return ''}return n===doc.active?'':n}
+function undo(){if(!UNDO.length){status('nothing to undo');return}const o=JSON.parse(UNDO.pop());doc.profiles=o.profiles;doc.active=o.active;doc.auto=o.auto;for(const k in doc.profiles)fix(doc.profiles[k]);_ulast=0;touch();UNDO.pop();undoBtn();render()}
 const agoTxt=ms=>{const d=new Date(ms),n=new Date(),same=d.toDateString()===n.toDateString();return (same?'Today':d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}))+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})};
 async function showHist(){let b=$('#histbox');if(b){b.remove();return}b=document.createElement('div');b.id='histbox';b.style.marginTop='10px';b.textContent='Loading…';$('#rsst').after(b);
  try{const v=(await(await kfetch('/api/doc?history=1',{cache:'no-store'})).json()).versions||[];b.innerHTML=v.length?'<div class="note">Restoring one is saved as a new change, so you can always come back.</div>'+v.map(x=>`<div class="ord"><b>${agoTxt(x.id)}<div class="note">changed on ${({phone:'the phone',box:'the box',sync:'SYNC',car:'the box'})[x.device]||'the car'} · ${x.profiles} profile${x.profiles===1?'':'s'}</div></b><button class="sm" data-ver="${x.id}">Restore</button></div>`).join(''):'<div class="note">Nothing yet. A copy is kept each time your settings change, at most one every 10 minutes.</div>'}catch(e){b.textContent='Couldn\'t load them. Check your connection.'}}
 async function restore(id){if(!confirm('Go back to your settings from '+agoTxt(+id)+'?'))return;try{const d=await(await kfetch('/api/doc?version='+id,{cache:'no-store'})).json();if(!d.profiles)throw 0;doc.profiles=d.profiles;if(d.auto)doc.auto=d.auto;doc.active=d.active;for(const k in doc.profiles)fix(doc.profiles[k]);if(!doc.profiles[doc.active])doc.active=Object.keys(doc.profiles)[0];_ulast=0;touch();render();$('#rsst').textContent='Restored '+agoTxt(+id)}catch(e){$('#rsst').textContent='Restore failed, nothing changed'}}
-function touch(){snap();doc.updated=Date.now();doc.device=DEV;dirty=true;status('saving…');clearTimeout(timer);timer=setTimeout(()=>save(),500);preview()}
-async function save(){try{const r=await api('PUT',doc);if(r.s===409&&r.j.profiles){dirty=false;adopt(r.j);status('newer change from the car kept','ok');return}
-  if(r.s===200){dirty=false;status('saved','ok')}else status('save failed ('+r.s+')','bad')}catch(e){status('offline','bad')}}
+function undoBtn(){$('#undo2').classList.toggle('hide',!UNDO.length)}
+function touch(){snap();undoBtn();doc.updated=Date.now();doc.device=DEV;dirty=true;status('saving…');clearTimeout(timer);timer=setTimeout(()=>{if(dirty)save()},500);preview()}
+let saving=false;
+async function save(){if(saving)return;saving=true;const sent=doc&&doc.updated;try{const r=await api('PUT',doc);if(r.s===409&&r.j.profiles){dirty=false;adopt(r.j);status('newer change from the car kept','ok');return}
+  if(r.s===200){if(doc.updated===sent){dirty=false;status('saved','ok')}else setTimeout(()=>save(),300)}else status('not saved yet, will try again','bad')}catch(e){status('offline, will send it later','bad')}finally{saving=false}}
 // ---------- preview: same maths as the car's Theme menu ----------
 function hsla(h,s,l,a){return`hsla(${h},${Math.round(s*100)}%,${Math.round(l*100)}%,${a})`}
 function tint(t,l0){const a=cur().sync[t],c=x=>Math.max(0,Math.min(1,x)),S=c(0.6+(a[1]-50)/50*0.6),L=c(l0+(a[2]-50)/50*0.15);return hsla(a[0],S,L,0.55+0.45*(a[3]/100))}
@@ -98,7 +101,7 @@ function ptext(){const a=cur().sync.text;return hsla(a[0],a[1]/100,a[2]/100,1)}
 function picon(){const a=cur().sync.icons;return hsla(a[0],a[1]/100,a[2]/100,1)}
 function navg(){const a=cur().sync.nav,S=Math.max(0,Math.min(1,0.67+(a[1]-50)/50*0.67));return`linear-gradient(${hsla(a[0],S,0.26+(a[2]-50)/50*0.12,0.92*a[3]/100)},${hsla(a[0],S,0.08+(a[2]-50)/50*0.12,0.96*a[3]/100)})`}
 function barcol(){const p=cur();if(p.navStyle===6){const a=p.sync.bar;return hsla(a[0],a[1]/100,a[2]/100,a[3]/100)}return["rgba(20,48,106,.9)","#1f5fbf","#000","#3a3f47","#8a1f2c",p.box.accent][p.navStyle]||"#000"}
-var LIVE=null;function pollLive(){kfetch('/api/live',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){var u=j&&j.url?j.url+'?t='+j.at:null;if(u!==LIVE){LIVE=u;try{render()}catch(e){}}}).catch(function(){})}setTimeout(pollLive,1500);setInterval(pollLive,20000);
+var LIVE=null;function pollLive(){kfetch('/api/live',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){var u=j&&j.url?j.url+'?t='+j.at:null;if(u!==LIVE){LIVE=u;try{render()}catch(e){}}}).catch(function(){})}setTimeout(pollLive,1500);setInterval(function(){if(!document.hidden)pollLive()},60000);
 function syncBg(){const d=new Date(),doy=(d-new Date(d.getFullYear(),0,0))/864e5,k=Math.cos((doy-172)/365*2*Math.PI),rise=(6.5-1.9*k)*60,set=(18.5+1.9*k)*60,n=d.getHours()*60+d.getMinutes();
  const f=(n<rise-40||n>=set+40)?'di_bg_a':n<rise+80?'di_bg_b_sunrise':n>=set-80?'di_bg_b_sunset':'di_bg_c';
  return 'https://raw.githubusercontent.com/Netskeee/deepimpact-releases/main/app/bg/'+f+'.jpg'}
@@ -126,7 +129,7 @@ function preview(){
   h+=(()=>{const W=L2.navCompact?L2.navWidth:168,sh=L2.navCompact?L2.navShape:0,I=L2.navIconSize,side=L2.navLeft?'left':'right',fl=sh===3,nb=C?C[1]:navg();
   const bgc=`background:${nb};border:1px solid ${C?'#ffffff2e':'#ffffff66'};`,ST=Math.min(54,408/ord.length);let r=`<div data-hit="nav" style="position:absolute;${side}:${fl?0:8}px;top:${fl?40:48}px;width:${W}px;bottom:${fl?0:8}px;${L2.autoHideNav?'opacity:.35;':''}${hi('nav')}">`;
   if(sh<4||sh>=6&&sh!==7)r+=`<div style="position:absolute;inset:${fl?0:5}px;${sh===6?`border:3px solid ${acc};`:sh===10?`border-left:5px solid ${acc};border-right:5px solid ${acc};background:${nb};`:bgc}${sh===9?'opacity:.55;':''}border-radius:${sh===0?Math.min(34,W/2):sh===1?16:sh===6?24:sh===9?20:0}px;box-sizing:border-box"></div>`;
-  r+=ord.map((m,i)=>`${m==='home'?`<div style="position:absolute;left:5px;right:5px;top:${4+i*ST}px;height:${ST-6}px;border-radius:10px;background:${acc}"></div>`:sh===4||sh===7?`<div style="position:absolute;left:3px;right:3px;top:${4+i*ST}px;height:${ST-6}px;border-radius:${sh===7?22:12}px;${bgc}box-sizing:border-box"></div>`:''}<div data-hit="icons" style="position:absolute;left:${(W-I)/2}px;top:${4+ST/2-3-I/2+i*ST}px;width:${I}px;height:${I}px;background:${C?'#fff':picon()};-webkit-mask:url(${gurl(m,gget(p,m)||1)}) center/contain no-repeat;mask:url(${gurl(m,gget(p,m)||1)}) center/contain no-repeat;${hi('icons')}" title="${m}"></div>`).join('');
+  r+=ord.map((m,i)=>`${m==='home'?`<div style="position:absolute;left:5px;right:5px;top:${4+i*ST}px;height:${ST-6}px;border-radius:10px;background:${acc}"></div>`:sh===4||sh===7?`<div style="position:absolute;left:3px;right:3px;top:${4+i*ST}px;height:${ST-6}px;border-radius:${sh===7?22:12}px;${bgc}box-sizing:border-box"></div>`:''}<div data-hit="icons" style="position:absolute;left:${(W-I)/2}px;top:${4+ST/2-3-I/2+i*ST}px;width:${I}px;height:${I}px;background:${m==='home'&&C&&[2,3,4].includes(S)?'#101318':C?'#fff':picon()};-webkit-mask:url(${gurl(m,gget(p,m)||1)}) center/contain no-repeat;mask:url(${gurl(m,gget(p,m)||1)}) center/contain no-repeat;${hi('icons')}" title="${m}"></div>`).join('');
   return r+'</div>'})();
   $('#scene').innerHTML=h;const w=$('#pvbox').clientWidth;$('#scene').style.transform=`scale(${w/800})`}
 
@@ -254,7 +257,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
   if(t.dataset.shape){const v=+t.dataset.shape,L=p.sync.layout;if(v===99)L.navCompact=false;else{L.navShape=v;L.navCompact=true}touch();render();return}
   if(t.dataset.tg){p.fx[t.dataset.tg]=!p.fx[t.dataset.tg];touch();render();return}
   if(t.id==='autoon'){doc.auto.on=!doc.auto.on;touch();render();return}
-  if(t.id==='undo'){undo();return}
+  if(t.id==='undo'||t.id==='undo2'){undo();return}
   if(t.id==='hist'){showHist();return}
   if(t.dataset.ver){restore(t.dataset.ver);return}
   if(t.id==='rsprof'){if(confirm('Put the look of '+doc.active+' back to how it came? Its dock, pages and apps stay.')){const k=p.box.more,n=NEWPROF();if(k){for(const x in k)if(/^L\d_|^card|^text$/.test(x))delete k[x];n.box.more=k}doc.profiles[doc.active]=n;touch();render();$('#rsst').textContent='Done'}return}
@@ -271,8 +274,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
   else if(t.parentElement.id==='tabs'){part=t.dataset.p;render()}
   else if(t.dataset.d){const o=p.navOrder.split(','),i=+t.dataset.i,j=i+ +t.dataset.d;[o[i],o[j]]=[o[j],o[i]];p.navOrder=o.join(',');touch();render()}
   else if(t.id==='reset'){if(part==='bg')p.sync.dim=0;else if(part==='clock'){p.sync.clock=[210,100,95];p.sync.clockOn=false}else if(part==='bar'){p.sync.bar=[215,60,30,92];if(p.navStyle===6)p.navStyle=0}else p.sync[part]=DEF_SYNC()[part];touch();render()}
-  else if(t.id==='pnew'){const n=(prompt('Name for the new profile. It starts as a copy of '+doc.active)||'').trim();if(n&&!doc.profiles[n]){doc.profiles[n]=JSON.parse(JSON.stringify(p));doc.active=n;touch();render()}}
-  else if(t.id==='pren'){const n=(prompt('New name',doc.active)||'').trim();if(n&&!doc.profiles[n]){const o=doc.active;doc.profiles=Object.fromEntries(Object.entries(doc.profiles).map(([k,v])=>[k===o?n:k,v]));for(const k of['day','night'])if(doc.auto[k]===o)doc.auto[k]=n;doc.active=n;touch();render()}}
+  else if(t.id==='pnew'){const n=named(prompt('Name for the new profile. It starts as a copy of '+doc.active));if(n){doc.profiles[n]=JSON.parse(JSON.stringify(p));doc.active=n;touch();render()}}
+  else if(t.id==='pren'){const n=named(prompt('New name',doc.active));if(n){const o=doc.active;doc.profiles=Object.fromEntries(Object.entries(doc.profiles).map(([k,v])=>[k===o?n:k,v]));for(const k of['day','night'])if(doc.auto[k]===o)doc.auto[k]=n;doc.active=n;touch();render()}}
   else if(t.id==='pdel'){if(Object.keys(doc.profiles).length<2){alert('Keep at least one profile');return}if(confirm('Delete profile '+doc.active+'?')){const o=doc.active;delete doc.profiles[o];doc.active=Object.keys(doc.profiles)[0];for(const k of['day','night'])if(doc.auto[k]===o){doc.auto[k]=doc.active;doc.auto.on=false}touch();render()}}
 });
 $('#impf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text());if(!j.profiles)throw 0;if(!confirm('Replace all profiles with the imported ones?'))return;j.updated=Date.now();adopt(j);touch();$('#rsst').textContent='Imported'}catch(x){$('#rsst').textContent='That file is not a Deep Impact export'}};
@@ -281,7 +284,9 @@ $('#bgfile').onchange=e=>{if(e.target.files[0])upBg(e.target.files[0]);e.target.
 $('#accent').oninput=e=>{cur().box.accent=e.target.value.toUpperCase();touch()};
 addEventListener('resize',()=>doc&&preview());
 load(true)
-setInterval(()=>{if(doc&&!dirty)load()},20000);
+// every 20 seconds while it's on screen: send anything that didn't get through, or see what's new
+const turn=()=>{if(document.hidden)return;if(dirty){if(doc)save()}else load()};
+setInterval(turn,20000);addEventListener('online',turn);document.addEventListener('visibilitychange',()=>{turn();if(!document.hidden)pollLive()});
 
 // menu: six tiles, the same idea as the box and SYNC
 const PAGES=[['👤','Profiles'],['🎨','Look'],['🧭','Nav bar'],['🏠','Home & top bar'],['🎛️','Fine tune'],['↩️','Undo & copies']];
@@ -291,9 +296,10 @@ var openTab;(function(){
  t.innerHTML=PAGES.map((g,i)=>`<button data-tile="${i}" style="padding:22px 8px;font-size:17px;line-height:1.6;border-radius:14px">${g[0]}<br>${g[1]}</button>`).join('');
  const b=document.createElement('button');b.id='gback';b.style.cssText='margin:10px;width:calc(100% - 20px)';
  first.before(t,b);
- openTab=function(g){TAB=g;ALL=false;cards.forEach(c=>c.classList.toggle('hide',+c.dataset.g!==g));t.classList.toggle('hide',g!==null);b.classList.toggle('hide',g===null);if(g!==null)b.textContent='←  '+PAGES[g][1];try{sessionStorage.setItem('diG',g===null?'':g)}catch(e){}if(doc)render();window.scrollTo(0,0)};
+ openTab=function(g,back){if(!back){if(g!==null&&TAB===null)history.pushState({p:1},'');else if(g===null&&TAB!==null&&history.state&&history.state.p){history.back();return}}TAB=g;ALL=false;cards.forEach(c=>c.classList.toggle('hide',+c.dataset.g!==g));t.classList.toggle('hide',g!==null);b.classList.toggle('hide',g===null);if(g!==null)b.textContent='←  '+PAGES[g][1];try{sessionStorage.setItem('diG',g===null?'':g)}catch(e){}if(doc)render();window.scrollTo(0,0)};
  t.onclick=e=>{const x=e.target.closest('[data-tile]');if(x)openTab(+x.dataset.tile)};b.onclick=()=>openTab(null);
  let st=null;try{const v=sessionStorage.getItem('diG');if(v!==null&&v!=='')st=+v}catch(e){}openTab(st);
+ addEventListener('popstate',()=>{if(TAB!==null)openTab(null,true)});       // the phone's Back button goes back to the tiles, not out of the app
  // tap a part of the preview: open the page that changes it
  $('#scene').addEventListener('click',e=>{const x=e.target.closest('[data-hit]');if(!x||!doc)return;const h=x.dataset.hit,orig=(cur().fx.set|0)===0;
   if(h==='bar')openTab(3);else if(h==='clock'){part='clock';openTab(4)}else if(h==='nav'||h==='icons')openTab(2);else if(orig&&h!=='bg'){part=h;openTab(4)}else openTab(1)});

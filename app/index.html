@@ -34,6 +34,7 @@ button.tb.on{background:#ffffff22;border-color:transparent;box-shadow:inset 0 0 
 .sl input::-webkit-inner-spin-button{display:none}
 input[type=range]{grid-area:r;width:100%;margin:12px 0 4px;-webkit-appearance:none;appearance:none;height:12px;border-radius:6px;border:0;outline:0}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:#f3f5f9;border:0;box-shadow:0 1px 6px #000a}input[type=range]::-moz-range-thumb{width:30px;height:30px;border-radius:50%;background:#f3f5f9;border:0}
+.go .dot{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid #fff}.mix{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:14px}.mix label,.mix input{width:100%}#wheel{position:relative;width:min(78%,260px);aspect-ratio:1;border-radius:50%;touch-action:none;background:radial-gradient(closest-side,#fff,#fff0),conic-gradient(red,#ff0,#0f0,#0ff,#00f,#f0f,red)}#wdim{position:absolute;inset:0;border-radius:50%;background:#000;pointer-events:none}#knob{position:absolute;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 6px #000;pointer-events:none}
 .sws{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px 8px;align-items:center}.sws button:first-child{grid-column:span 2;padding:0 4px}.sw{width:100%;max-width:46px;height:auto;aspect-ratio:1;min-height:0;border-radius:50%;padding:0;border:2px solid #ffffff3d;justify-self:center}button.sw.on{border:0;box-shadow:0 0 0 3px var(--bg),0 0 0 6px #fff}
 .pick{display:flex;align-items:center;gap:12px;margin-top:8px}.pick input[type=color]{width:66px;height:50px;padding:4px;border-radius:13px;border:1px solid var(--line);background:#ffffff14}.pick button{flex:1}
 .note{font-size:17px;line-height:1.35;color:var(--sub)}
@@ -253,6 +254,19 @@ const TB=(pic,lab,attrs,on)=>`<button class="tb ${on?'on':''}" ${attrs} aria-pre
 const hexOf=n=>n?'#'+(n&0xFFFFFF).toString(16).padStart(6,'0'):'',intOf=h=>(0xFF000000|parseInt(h.slice(1),16))|0;
 const BRIGHT=['#e8001d','#ff4a3d','#ff7a1a','#ffb054','#2fbf71','#12b5c9','#2f8fff','#8b5cff','#e0409b','#ffffff'];
 const LEVELS=[[0,0,0],[25,0,0],[50,35,1]];
+let MIX=false;                              // the colour wheel is open
+function hsv2hex(h,s,v){const f=n=>{const k=(n+h/60)%6;return Math.round(255*(v-v*s*Math.max(0,Math.min(k,4-k,1)))).toString(16).padStart(2,'0')};return '#'+f(5)+f(3)+f(1)}
+function hex2hsv(c){const n=parseInt(c.slice(1),16),r=(n>>16&255)/255,g=(n>>8&255)/255,b=(n&255)/255,v=Math.max(r,g,b),d=v-Math.min(r,g,b);let h=!d?0:v===r?((g-b)/d+6)%6:v===g?(b-r)/d+2:(r-g)/d+4;return[h*60,v?d/v:0,v]}
+function mixer(acc){const mine=acc&&!BRIGHT.includes(acc);
+  return `<button class="go ${mine&&!MIX?'on':''}" data-mix="1" aria-expanded="${MIX}"><b>${MIX?'Close the colour wheel':'Mix my own'}</b><i class="dot" style="background:${acc||'conic-gradient(red,#ff0,#0f0,#0ff,#00f,#f0f,red)'}"></i></button>`
+   +(MIX?`<div class="mix"><div id="wheel" role="application" aria-label="Colour wheel: drag to choose"><i id="wdim"></i><i id="knob"></i></div><label class="note">Brightness<input type="range" id="wval" min="35" max="100"></label><div class="note" id="whex"></div></div>`:'')}
+function wire(){const w=$('#wheel');if(!w)return;const p=cur(),m=p.box.more,key='L'+(p.fx.lay==null?1:p.fx.lay)+'_acc';
+  let [h,s,v]=hex2hsv(hexOf(m[key])||skin(p).acc);v=Math.max(.35,v);
+  const show=()=>{const a=h*Math.PI/180,c=hsv2hex(h,s,v),k=$('#knob');k.style.left=50+Math.sin(a)*s*50+'%';k.style.top=50-Math.cos(a)*s*50+'%';k.style.background=c;$('#wdim').style.opacity=1-v;$('#whex').textContent=c.toUpperCase();$('[data-mix] .dot').style.background=c};
+  const set=()=>{m[key]=intOf(hsv2hex(h,s,v));document.querySelectorAll('[data-acc]').forEach(b=>b.classList.remove('on'));show();touch()};
+  const at=e=>{const r=w.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;h=(Math.atan2(x,-y)*180/Math.PI+360)%360;s=Math.min(1,Math.hypot(x,y)/(r.width/2));set()};
+  w.onpointerdown=e=>{w.setPointerCapture(e.pointerId);at(e)};w.onpointermove=e=>{if(w.hasPointerCapture(e.pointerId))at(e)};
+  const sl=$('#wval');sl.value=Math.round(v*100);sl.oninput=()=>{v=sl.value/100;set()};show()}
 let TAB=null,ALL=false;                    // open page, and whether its "More" is open
 const opts=(names,on,attr)=>`<div class="seg">${names.map((n,i)=>`<button class="${on===i?'on':''}" ${attr}="${i}">${n}</button>`).join('')}</div>`,H=t=>`<h2>${t}</h2>`,GO=(t,a,ic)=>`<button class="go" ${a} style="margin-top:18px"><b>${t}</b>${ico(ic||'more',20)}</button>`,MORE=t=>GO(ALL?'Less':t,'data-more="1"',ALL?'less':'down'),TOG=(t,on,a)=>`<button class="go line ${on?'on':''}" ${a} role="switch" aria-checked="${!!on}"><b>${t}</b><i></i></button>`;
 function render(){
@@ -264,12 +278,13 @@ function render(){
   const acc=m?hexOf(m['L'+lay+'_acc']):'';
   const lvl=LEVELS.findIndex(l=>f.glow===l[0]&&f.shine===l[1]&&f.anim===l[2]);
   $('#look').innerHTML=TAB!==1?'':H('Layout')+`<div class="g3">${LAYOUTS2.map((n,i)=>TB(mini(variant(p,q=>{q.fx.lay=i;if(i!==lay&&m&&m['L'+i+'_set']!=null)q.fx.set=m['L'+i+'_set']})),n,`data-hl="${i}"`,lay===i)).join('')}</div>`+H('Style')+`<div class="g4">${SETS.map((n,i)=>TB(mini(variant(p,q=>{q.fx.set=i})),n,`data-set="${i}"`,set===i)).join('')}</div>`
-   +(set&&m?H('Colour on the box')+`<div class="sws"><button class="${acc?'':'on'}" data-acc="">Style's own</button>${BRIGHT.map((c,i)=>`<button class="sw ${acc===c?'on':''}" data-acc="${c}" style="background:${c}" aria-label="${['Deep red','Lighter red','Orange','Amber','Green','Teal','Blue','Purple','Pink','White'][i]}"></button>`).join('')}</div>`:'')
+   +(set&&m?H('Colour on the box')+`<div class="sws"><button class="${acc?'':'on'}" data-acc="">Style's own</button>${BRIGHT.map((c,i)=>`<button class="sw ${acc===c?'on':''}" data-acc="${c}" style="background:${c}" aria-label="${['Deep red','Lighter red','Orange','Amber','Green','Teal','Blue','Purple','Pink','White'][i]}"></button>`).join('')}</div>`+mixer(acc):'')
    +(set===6?H("SYNC's red")+opts(['Deep','Lighter'],p.sync.red|0,'data-red'):'')
    +(lay===2?'<div class="note" style="margin:22px 2px 0">Showroom puts the car on a stage, so it doesn\'t use a photo.</div>':H("SYNC's photo")+`<div class="g3">${SPH.map((n,i)=>TB(`<span class="th pic"><img src="${i===0?RAW+'bg/electric.jpg':i===1?syncBg():RAW+'bg/lake.jpg'}" alt=""></span>`,n,`data-sp="${i}"`,Math.min(2,p.sync.photo|0)===i)).join('')}</div>`+H("The box's photo")+`<div class="seg"><button class="${p.box.syncPhotos?'on':''}" id="bgoff">Same as SYNC</button><button class="${!p.box.syncPhotos&&p.box.bgUrl?'on':''}" id="bgup">One from this phone</button></div><div class="note" id="bgst" style="margin:8px 2px 0"></div>`)
    +H('Effects')+opts(['None','Subtle','Lively'],lvl,'data-lvl')+GO('Fine tune','data-go="4"');
   // nav bar
   const sz=[64,74,92].indexOf(L.navWidth),shp=ids=>`<div class="g4">${ids.map(i=>TB(shapeThumb(i),i===99?'Blades':SHAPES[i],`data-shape="${i}"`,i===99?!L.navCompact:L.navCompact&&L.navShape===i)).join('')}</div>`,o=p.navOrder.split(','),hid=L.navHidden.split(',');
+  wire();
   $('#rail').innerHTML=H('Shape')+shp(ALL?[3,0,4,5,1,2,6,7,8,9,10,99]:[3,0,4,5])+(L.navCompact?H('Size')+opts(['Slim','Medium','Wide'],sz,'data-size'):'')+H('Side')+opts(['Left','Right'],L.navLeft?0:1,'data-side')+H('On SYNC')+opts(['Always there','Hides itself'],L.autoHideNav?1:0,'data-ah')+H('Over the box')+opts(['Always there','Just a tab','Never'],!L.railOverProjection?2:L.projPeek?1:0,'data-over')+MORE('More shapes, buttons and icons')
    +(ALL?H('Buttons, top to bottom')+'<div class="note" style="margin:0 2px 4px">Home is always last.</div>'+o.map((k,i)=>`<div class="ord"><b>${modGlyph(k)}${MODS[k]||k}</b><button data-i="${i}" data-d="-1" aria-label="${MODS[k]} up" ${i?'':'disabled'}>${ico('up',20)}</button><button data-i="${i}" data-d="1" aria-label="${MODS[k]} down" ${i<o.length-1?'':'disabled'}>${ico('down',20)}</button>${k==='settings'?'<button class="tx on" disabled>Shown</button>':`<button class="tx ${hid.includes(k)?'':'on'}" data-hide="${k}">${hid.includes(k)?'Hidden':'Shown'}</button>`}</div>`).join('')
     +H('Icons')+'<div class="note" style="margin:0 2px 4px">The first one is Ford\'s own.</div>'+GMODS.map(k=>`<div class="ord"><b>${k==='home'?'Home':MODS[k]}</b>${[0,1,2,3].map(n=>`<button class="${gget(p,k)===n?'on':''}" data-gm="${k}" data-gn="${n}" aria-label="${k==='home'?'Home':MODS[k]} ${n?'icon '+n:'as Ford drew it'}">${`<span style="display:block;width:30px;height:30px;background:currentColor;-webkit-mask:url(${gurl(k,n)}) center/contain no-repeat;mask:url(${gurl(k,n)}) center/contain no-repeat"></span>`}</button>`).join('')}</div>`).join(''):'');
@@ -320,6 +335,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
   if(t.dataset.sp){cur().sync.photo=+t.dataset.sp;touch();render();return}
   if(t.dataset.prof!==undefined){if(t.dataset.prof!==doc.active){doc.active=t.dataset.prof;touch();render()}return}
   if(t.dataset.more){ALL=!ALL;render();return}
+  if(t.dataset.mix){MIX=!MIX;render();return}
   if(t.dataset.go){openTab(+t.dataset.go);return}
   const L=p.sync.layout,lay=p.fx.lay==null?1:p.fx.lay,m=p.box.more,go=()=>{touch();render()};
   if(t.dataset.set){p.fx.set=+t.dataset.set;return go()}

@@ -7,7 +7,7 @@
 @font-face{font-family:DI;font-weight:500 700;font-display:swap;src:url(https://raw.githubusercontent.com/Netskeee/deepimpact-releases/main/app/fonts/di-medium.woff2) format('woff2')}
 :root{--acc:#e8001d;--acc2:#96000f;--on:#fff;--bg:#07080b;--ink:#f3f5f9;--sub:#9ba4b1;--line:#ffffff1c;--face:linear-gradient(#ffffff18,#ffffff0d)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--ink);font:19px/1.3 DI,system-ui,Segoe UI,Roboto,sans-serif;padding-bottom:40px}
+body{margin:0;background:var(--bg);color:var(--ink);font:19px/1.3 DI,system-ui,Segoe UI,Roboto,sans-serif;padding-bottom:104px}
 .wrap{max-width:620px;margin:0 auto}
 .top{display:flex;align-items:center;gap:12px;padding:10px 14px;height:58px;position:sticky;top:0;background:var(--bg);z-index:5}
 h1{font-size:25px;margin:0;font-weight:500;flex:1}
@@ -39,7 +39,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;heigh
 .note{font-size:17px;line-height:1.35;color:var(--sub)}
 #tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:4px 14px 20px}#tiles button{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;text-align:left;min-height:122px;padding:15px 12px 13px 16px;border-radius:18px}#tiles svg{color:var(--acc)}#tiles b{font-size:23px;font-weight:500;display:block}#tiles .note{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;max-width:100%}#tiles div{max-width:100%}
 #ghead{display:flex;align-items:center;gap:14px;padding:4px 14px 14px}#ghead b{font-size:27px;font-weight:500}.ib{width:56px;padding:0;display:grid;place-items:center}
-#undo2{display:flex;align-items:center;gap:7px;min-height:42px;padding:0 13px 0 10px;font-size:18px}
+#savebar{position:fixed;left:0;right:0;bottom:0;z-index:9;display:flex;align-items:center;gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}#savebar span{flex:1;color:var(--sub);font-size:17px}#savebar button{min-width:96px}#undo2{display:flex;align-items:center;gap:7px;min-height:42px;padding:0 13px 0 10px;font-size:18px}
 .hide{display:none!important}
 #scene [data-hit]{cursor:pointer}
 @keyframes sw{0%{transform:translateX(-120%) skewX(-20deg)}100%{transform:translateX(420%) skewX(-20deg)}}
@@ -49,7 +49,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;heigh
 @media(max-width:345px){button.tb,.seg button{font-size:16px}.go{font-size:18px}}
 @media(prefers-reduced-motion:reduce){.shine,.sc *{animation:none!important}}
 </style></head><body><div class="wrap">
-<div class="top"><h1>Deep Impact</h1><div id="stat" class="st">Connecting…</div><button class="hide" id="undo2" aria-label="Undo"></button></div>
+<div id="savebar"><span id="savesay">No changes to save</span><button id="discard" disabled>Discard</button><button id="savebtn" disabled>Save</button></div><div class="top"><h1>Deep Impact</h1><div id="stat" class="st">Connecting…</div><button class="hide" id="undo2" aria-label="Undo"></button></div>
 <div class="pvwrap"><div id="pvbox"><div id="scene" class="sc"></div></div></div>
 
 <div class="card" data-g="0"><div class="g3" id="prof"></div>
@@ -96,16 +96,18 @@ function isList(s){try{return Array.isArray(JSON.parse(s))}catch(e){return false
 function safe(ps){const o={};for(const n in ps)if(n!=='__proto__')o[n]=scrub(ps[n]);return o}
 // an edit the store hasn't got yet is kept on the phone, so closing the app doesn't lose it
 function hold(){try{if(dirty)localStorage.setItem('diUnsent',JSON.stringify(doc));else localStorage.removeItem('diUnsent')}catch(e){}}
-function adopt(d){d.profiles=safe(d.profiles);if(typeof d.updated!=='number')d.updated=0;doc=d;if(!doc.auto)doc.auto={on:false,day:Object.keys(doc.profiles)[0],night:Object.keys(doc.profiles)[0]};for(const k in doc.profiles)fix(doc.profiles[k]);if(!doc.profiles[doc.active])doc.active=Object.keys(doc.profiles)[0];END=cap();render()}
+function adopt(d,trying){d.profiles=safe(d.profiles);if(typeof d.updated!=='number')d.updated=0;doc=d;if(!doc.auto)doc.auto={on:false,day:Object.keys(doc.profiles)[0],night:Object.keys(doc.profiles)[0]};for(const k in doc.profiles)fix(doc.profiles[k]);if(!doc.profiles[doc.active])doc.active=Object.keys(doc.profiles)[0];END=cap();if(!trying)saved=JSON.stringify(doc);render()}
 function status(t,c){const e=$('#stat');e.textContent=t;e.className='st '+(c||'')}
 async function api(method,body,q){
   const r=await kfetch('/api/doc'+(q||''),{method,headers:{'content-type':'application/json'},body:body?JSON.stringify(body):undefined,cache:'no-store'});
   const j=await r.json().catch(()=>({}));return{s:r.status,j}}
 async function load(first){
+  if(draft)return;
   try{const r=await api('GET',null,first||!doc?'':'?since='+doc.updated);
     if(r.j.empty){if(!doc)adopt(newDoc());status('Waiting for the box');return}       // never sent by itself: it could land on top of the real one
     if(r.s!==200){status(r.s===401?'Not paired':'Not synced: the store said '+r.s,'bad');return}
     if(r.j.changed===false){status('Synced','ok');return}
+    if(draft)return;
     if(r.j.profiles&&(!doc||r.j.updated>doc.updated)&&!dirty){adopt(r.j);status('Updated from the car','ok')}else if(!doc&&r.j.profiles)adopt(r.j);
     status('Synced','ok')
   }catch(e){status('Offline','bad')}}
@@ -118,7 +120,17 @@ async function showHist(){let b=$('#histbox');if(b){b.remove();return}b=document
  try{const v=(await(await kfetch('/api/doc?history=1',{cache:'no-store'})).json()).versions||[];b.innerHTML=v.length?'<div class="note" style="margin:4px 2px">Restoring one is saved as a new change, so you can always come back.</div>'+v.map(x=>`<div class="ord"><b style="display:block">${agoTxt(x.id)}<div class="note">changed on ${({phone:'the phone',box:'the box',sync:'SYNC',car:'the box'})[x.device]||'the car'} · ${x.profiles} profile${x.profiles===1?'':'s'}</div></b><button class="tx" style="width:92px" data-ver="${x.id}">Restore</button></div>`).join(''):'<div class="note">Nothing yet. A copy is kept each time your settings change, at most one every 10 minutes.</div>'}catch(e){b.textContent='Couldn\'t load them. Check your connection.'}}
 async function restore(id){if(!confirm('Go back to your settings from '+agoTxt(+id)+'?'))return;try{const d=await(await kfetch('/api/doc?version='+id,{cache:'no-store'})).json();if(!d.profiles)throw 0;doc.profiles=safe(d.profiles);if(d.auto)doc.auto=d.auto;doc.active=d.active;for(const k in doc.profiles)fix(doc.profiles[k]);if(!doc.profiles[doc.active])doc.active=Object.keys(doc.profiles)[0];_ulast=0;touch();render();$('#rsst').textContent='Restored '+agoTxt(+id)}catch(e){$('#rsst').textContent='Restore failed, nothing changed'}}
 function undoBtn(){$('#undo2').classList.toggle('hide',!UNDO.length)}
-function touch(){snap();undoBtn();doc.updated=Date.now();doc.device=DEV;dirty=true;hold();status('Saving…');clearTimeout(timer);timer=setTimeout(()=>{if(dirty)save()},500);preview()}
+// Changes are tried out here first: nothing reaches the car until Save is pressed.
+let draft=false,saved=null;
+function bar(){$('#savesay').textContent=draft?'Not saved to the car yet':'No changes to save';$('#discard').disabled=$('#savebtn').disabled=!draft;$('#savebtn').classList.toggle('on',draft)}
+function keepDraft(){try{if(draft)localStorage.setItem('diDraft',JSON.stringify({doc,saved}));else localStorage.removeItem('diDraft')}catch(e){}}
+function touch(){snap();undoBtn();draft=true;keepDraft();bar();preview()}
+async function saveNow(){if(!draft)return;const was=saved?JSON.parse(saved).updated:0;let theirs=0;
+  try{const r=await api('GET');if(r.s===200)theirs=r.j.updated||0}catch(e){}
+  if(theirs>was&&!confirm('The car has changed something since you started. Save yours over it?'))return;
+  draft=false;keepDraft();doc.updated=Math.max(Date.now(),theirs+1);doc.device=DEV;saved=JSON.stringify(doc);dirty=true;hold();bar();status('Saving…');await save()}
+function discard(){if(!draft||!saved)return;draft=false;keepDraft();UNDO.length=0;undoBtn();adopt(JSON.parse(saved));bar();status('Changes thrown away');load()}
+$('#savebtn').onclick=saveNow;$('#discard').onclick=discard;
 let saving=false;
 async function save(){if(saving)return;saving=true;const sent=doc&&doc.updated;try{const r=await api('PUT',doc);if(r.s===409&&r.j.profiles){dirty=false;hold();adopt(r.j);status('Newer change from the car kept','ok');return}
   if(r.s===200){if(doc.updated===sent){dirty=false;hold();status('Saved','ok')}else setTimeout(()=>save(),300)}else status('Not saved yet, trying again','bad')}catch(e){status('Offline, will send it later','bad')}finally{saving=false}}
@@ -347,14 +359,16 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
   else if(t.id==='pren'){const n=named(prompt('New name',doc.active));if(n){const o=doc.active;doc.profiles=Object.fromEntries(Object.entries(doc.profiles).map(([k,v])=>[k===o?n:k,v]));for(const k of['day','night'])if(doc.auto[k]===o)doc.auto[k]=n;doc.active=n;touch();render()}}
   else if(t.id==='pdel'){if(Object.keys(doc.profiles).length<2){alert('Keep at least one profile');return}if(confirm('Delete profile '+doc.active+'?')){const o=doc.active;delete doc.profiles[o];doc.active=Object.keys(doc.profiles)[0];for(const k of['day','night'])if(doc.auto[k]===o){doc.auto[k]=doc.active;doc.auto.on=false}touch();render()}}
 });
-$('#impf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text());if(!j.profiles)throw 0;if(!confirm('Replace all profiles with the imported ones?'))return;j.updated=Date.now();adopt(j);touch();$('#rsst').textContent='Imported'}catch(x){$('#rsst').textContent='That file is not a Deep Impact export'}};
+$('#impf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text());if(!j.profiles)throw 0;if(!confirm('Replace all profiles with the imported ones?'))return;j.updated=Date.now();adopt(j,true);touch();$('#rsst').textContent='Imported'}catch(x){$('#rsst').textContent='That file is not a Deep Impact export'}};
 $('#autoday').onchange=e=>{doc.auto.day=e.target.value;touch()};$('#autonight').onchange=e=>{doc.auto.night=e.target.value;touch()};
 $('#bgfile').onchange=e=>{if(e.target.files[0])upBg(e.target.files[0]);e.target.value=''};
 $('#accent').oninput=e=>{cur().box.accent=e.target.value.toUpperCase();touch()};
 addEventListener('resize',()=>doc&&preview());
 // after the rest of this script has run: drawing the page needs what's declared further down
 setTimeout(()=>{let u=null;try{u=JSON.parse(localStorage.getItem('diUnsent'))}catch(e){}
-  if(u&&u.profiles){adopt(u);dirty=true;status('Sending your last change…');save()}else load(true)},0)
+  if(u&&u.profiles){adopt(u);dirty=true;status('Sending your last change…');save();return}
+  let d=null;try{d=JSON.parse(localStorage.getItem('diDraft'))}catch(e){}
+  if(d&&d.doc&&d.doc.profiles){adopt(d.doc,true);saved=d.saved;draft=true;bar();status('Not saved')}else load(true)},0)
 // every 20 seconds while it's on screen: send anything that didn't get through, or see what's new
 const turn=()=>{if(document.hidden)return;if(dirty){if(doc)save()}else load()};
 setInterval(turn,20000);addEventListener('online',turn);document.addEventListener('visibilitychange',()=>{turn();if(!document.hidden)pollLive()});

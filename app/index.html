@@ -87,7 +87,16 @@ let doc=null, part='cards', dirty=false, timer=null, DEV='phone';
 const cur=()=>doc.profiles[doc.active];
 function newDoc(){return{v:1,updated:Date.now(),device:DEV,active:'Daily',auto:{on:false,day:'Daily',night:'Night'},profiles:{Daily:NEWPROF(),Work:NEWPROF(),Night:NEWPROF()}}}
 function fix(p){if(typeof p.navGlyphs!=='string')p.navGlyphs='';const d=NEWPROF();p.sync=Object.assign(d.sync,p.sync||{});p.sync.layout=Object.assign(DEF_LAY(),p.sync.layout||{});p.box=Object.assign(d.box,p.box||{});p.fx=Object.assign(d.fx,p.fx||{});if(p.look==null)p.look=0;if(p.navStyle==null)p.navStyle=0;if(!p.navOrder)p.navOrder=d.navOrder;return p}
-function adopt(d){doc=d;if(!doc.auto)doc.auto={on:false,day:Object.keys(doc.profiles)[0],night:Object.keys(doc.profiles)[0]};for(const k in doc.profiles)fix(doc.profiles[k]);if(!doc.profiles[doc.active])doc.active=Object.keys(doc.profiles)[0];END=cap();render()}
+// Settings can arrive from anything on the car's WiFi: nothing in them may turn into markup. Profile names are
+// the one thing typed freely, and those are escaped where they're shown.
+const BAD=/[<>"'`]/g;
+function scrub(v){if(typeof v==='string')return v.replace(BAD,'');if(Array.isArray(v))return v.map(scrub);if(v&&typeof v==='object'){const o={};for(const k in v)o[k.replace(BAD,'')]=k==='tiles'&&isList(v[k])?v[k]:scrub(v[k]);return o}return v}
+// the box's home tiles are kept as a list written out as text: its quotes belong there, and it's never drawn here
+function isList(s){try{return Array.isArray(JSON.parse(s))}catch(e){return false}}
+function safe(ps){const o={};for(const n in ps)if(n!=='__proto__')o[n]=scrub(ps[n]);return o}
+// an edit the store hasn't got yet is kept on the phone, so closing the app doesn't lose it
+function hold(){try{if(dirty)localStorage.setItem('diUnsent',JSON.stringify(doc));else localStorage.removeItem('diUnsent')}catch(e){}}
+function adopt(d){d.profiles=safe(d.profiles);if(typeof d.updated!=='number')d.updated=0;doc=d;if(!doc.auto)doc.auto={on:false,day:Object.keys(doc.profiles)[0],night:Object.keys(doc.profiles)[0]};for(const k in doc.profiles)fix(doc.profiles[k]);if(!doc.profiles[doc.active])doc.active=Object.keys(doc.profiles)[0];END=cap();render()}
 function status(t,c){const e=$('#stat');e.textContent=t;e.className='st '+(c||'')}
 async function api(method,body,q){
   const r=await kfetch('/api/doc'+(q||''),{method,headers:{'content-type':'application/json'},body:body?JSON.stringify(body):undefined,cache:'no-store'});
@@ -95,6 +104,7 @@ async function api(method,body,q){
 async function load(first){
   try{const r=await api('GET',null,first||!doc?'':'?since='+doc.updated);
     if(r.j.empty){if(!doc)adopt(newDoc());status('Waiting for the box');return}       // never sent by itself: it could land on top of the real one
+    if(r.s!==200){status(r.s===401?'Not paired':'Not synced: the store said '+r.s,'bad');return}
     if(r.j.changed===false){status('Synced','ok');return}
     if(r.j.profiles&&(!doc||r.j.updated>doc.updated)&&!dirty){adopt(r.j);status('Updated from the car','ok')}else if(!doc&&r.j.profiles)adopt(r.j);
     status('Synced','ok')
@@ -106,12 +116,12 @@ function undo(){if(!UNDO.length){status('Nothing to undo');return}const o=JSON.p
 const agoTxt=ms=>{const d=new Date(ms),n=new Date(),same=d.toDateString()===n.toDateString();return (same?'Today':d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}))+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})};
 async function showHist(){let b=$('#histbox');if(b){b.remove();return}b=document.createElement('div');b.id='histbox';b.style.marginTop='10px';b.textContent='Loading…';$('#rsst').after(b);
  try{const v=(await(await kfetch('/api/doc?history=1',{cache:'no-store'})).json()).versions||[];b.innerHTML=v.length?'<div class="note" style="margin:4px 2px">Restoring one is saved as a new change, so you can always come back.</div>'+v.map(x=>`<div class="ord"><b style="display:block">${agoTxt(x.id)}<div class="note">changed on ${({phone:'the phone',box:'the box',sync:'SYNC',car:'the box'})[x.device]||'the car'} · ${x.profiles} profile${x.profiles===1?'':'s'}</div></b><button class="tx" style="width:92px" data-ver="${x.id}">Restore</button></div>`).join(''):'<div class="note">Nothing yet. A copy is kept each time your settings change, at most one every 10 minutes.</div>'}catch(e){b.textContent='Couldn\'t load them. Check your connection.'}}
-async function restore(id){if(!confirm('Go back to your settings from '+agoTxt(+id)+'?'))return;try{const d=await(await kfetch('/api/doc?version='+id,{cache:'no-store'})).json();if(!d.profiles)throw 0;doc.profiles=d.profiles;if(d.auto)doc.auto=d.auto;doc.active=d.active;for(const k in doc.profiles)fix(doc.profiles[k]);if(!doc.profiles[doc.active])doc.active=Object.keys(doc.profiles)[0];_ulast=0;touch();render();$('#rsst').textContent='Restored '+agoTxt(+id)}catch(e){$('#rsst').textContent='Restore failed, nothing changed'}}
+async function restore(id){if(!confirm('Go back to your settings from '+agoTxt(+id)+'?'))return;try{const d=await(await kfetch('/api/doc?version='+id,{cache:'no-store'})).json();if(!d.profiles)throw 0;doc.profiles=safe(d.profiles);if(d.auto)doc.auto=d.auto;doc.active=d.active;for(const k in doc.profiles)fix(doc.profiles[k]);if(!doc.profiles[doc.active])doc.active=Object.keys(doc.profiles)[0];_ulast=0;touch();render();$('#rsst').textContent='Restored '+agoTxt(+id)}catch(e){$('#rsst').textContent='Restore failed, nothing changed'}}
 function undoBtn(){$('#undo2').classList.toggle('hide',!UNDO.length)}
-function touch(){snap();undoBtn();doc.updated=Date.now();doc.device=DEV;dirty=true;status('Saving…');clearTimeout(timer);timer=setTimeout(()=>{if(dirty)save()},500);preview()}
+function touch(){snap();undoBtn();doc.updated=Date.now();doc.device=DEV;dirty=true;hold();status('Saving…');clearTimeout(timer);timer=setTimeout(()=>{if(dirty)save()},500);preview()}
 let saving=false;
-async function save(){if(saving)return;saving=true;const sent=doc&&doc.updated;try{const r=await api('PUT',doc);if(r.s===409&&r.j.profiles){dirty=false;adopt(r.j);status('Newer change from the car kept','ok');return}
-  if(r.s===200){if(doc.updated===sent){dirty=false;status('Saved','ok')}else setTimeout(()=>save(),300)}else status('Not saved yet, trying again','bad')}catch(e){status('Offline, will send it later','bad')}finally{saving=false}}
+async function save(){if(saving)return;saving=true;const sent=doc&&doc.updated;try{const r=await api('PUT',doc);if(r.s===409&&r.j.profiles){dirty=false;hold();adopt(r.j);status('Newer change from the car kept','ok');return}
+  if(r.s===200){if(doc.updated===sent){dirty=false;hold();status('Saved','ok')}else setTimeout(()=>save(),300)}else status('Not saved yet, trying again','bad')}catch(e){status('Offline, will send it later','bad')}finally{saving=false}}
 // ---------- colours: same maths as the car's Theme menu ----------
 function hsla(h,s,l,a){return`hsla(${h},${Math.round(s*100)}%,${Math.round(l*100)}%,${a})`}
 function tintOf(s,t,l0){const a=s[t],c=x=>Math.max(0,Math.min(1,x)),S=c(0.6+(a[1]-50)/50*0.6),L=c(l0+(a[2]-50)/50*0.15);return hsla(a[0],S,L,0.55+0.45*(a[3]/100))}
@@ -342,7 +352,9 @@ $('#autoday').onchange=e=>{doc.auto.day=e.target.value;touch()};$('#autonight').
 $('#bgfile').onchange=e=>{if(e.target.files[0])upBg(e.target.files[0]);e.target.value=''};
 $('#accent').oninput=e=>{cur().box.accent=e.target.value.toUpperCase();touch()};
 addEventListener('resize',()=>doc&&preview());
-load(true)
+// after the rest of this script has run: drawing the page needs what's declared further down
+setTimeout(()=>{let u=null;try{u=JSON.parse(localStorage.getItem('diUnsent'))}catch(e){}
+  if(u&&u.profiles){adopt(u);dirty=true;status('Sending your last change…');save()}else load(true)},0)
 // every 20 seconds while it's on screen: send anything that didn't get through, or see what's new
 const turn=()=>{if(document.hidden)return;if(dirty){if(doc)save()}else load()};
 setInterval(turn,20000);addEventListener('online',turn);document.addEventListener('visibilitychange',()=>{turn();if(!document.hidden)pollLive()});

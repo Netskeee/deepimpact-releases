@@ -66,6 +66,26 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;heigh
 <div class="card" data-g="5"><button class="go" id="undo" style="margin-top:0"><b>Undo the last change</b></button><button class="go" id="hist"><b>Earlier versions</b></button><button class="go" id="exp"><b>Save a copy on this phone</b></button><button class="go" id="imp"><b>Load a copy</b></button><button class="go" id="rsprof"><b>Reset this profile's look</b></button><input type="file" id="impf" accept=".json,application/json" class="hide"><div class="note" id="rsst" style="margin:12px 2px"></div></div>
 <input type="file" id="bgfile" accept="image/*" class="hide"></div>
 <script>
+// A report scanned off the box: #r=id.part.parts.data. Stays on this phone; put together here, then copied with a tap.
+addEventListener('hashchange',function(){if(/^#r=/.test(location.hash))location.reload()});
+(function(){var m=/#r=([0-9a-f]+)\.(\d+)\.(\d+)\.([A-Za-z0-9_-]+)/.exec(location.hash||'');if(!m)return;
+var id=m[1],i=+m[2],n=+m[3],got={};try{var s=JSON.parse(localStorage.getItem('diReport')||'{}');if(s.id===id)got=s.got}catch(e){}
+got[i]=m[4];try{localStorage.setItem('diReport',JSON.stringify({id:id,got:got}))}catch(e){}
+var box=document.createElement('div');box.id='report';box.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#07080b;color:#f3f5f9;padding:18px;display:flex;flex-direction:column;gap:14px';
+var head=document.createElement('b'),btn=document.createElement('button'),text=document.createElement('textarea');
+btn.style.cssText='font:inherit;font-size:22px;padding:18px;border:0;border-radius:14px;background:#e8001d;color:#fff';
+text.readOnly=true;text.style.cssText='flex:1;background:#111722;color:#f3f5f9;font:12px monospace;border:0;border-radius:10px;padding:10px';
+box.append(head,btn,text);document.body.appendChild(box);
+var need=[];for(var k=1;k<=n;k++)if(!got[k])need.push(k);
+if(need.length){head.textContent='Got '+(n-need.length)+' of '+n+'. On the box press Next code and scan number '+need.join(', ')+'.';btn.remove();text.remove();return}
+var b='';for(k=1;k<=n;k++)b+=got[k];
+var raw=Uint8Array.from(atob(b.replace(/-/g,'+').replace(/_/g,'/')),function(c){return c.charCodeAt(0)});
+new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate'))).text().then(function(t){
+text.value=t;head.textContent='Report ready.';btn.textContent='Copy report';
+btn.onclick=function(){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){btn.textContent='Copied. Paste it to Claude'},function(){text.focus();text.select();document.execCommand('copy');btn.textContent='Copied. Paste it to Claude'})}
+}).catch(function(){head.textContent='That did not read properly. Scan the codes again.';btn.remove()})})();
+</script>
+<script>
 // Pairing: the box shows a code; scanning it opens this page with the key after the #. Kept on this phone only.
 var PKEY='';(function(){var m=/[#&]k=([0-9a-f]{32})\b/.exec(location.hash||'');try{if(m)localStorage.setItem('diKey',m[1]);PKEY=localStorage.getItem('diKey')||''}catch(e){}if(m){PKEY=m[1];try{history.replaceState(null,'',location.pathname)}catch(e){}window._justPaired=true}})();
 function kfetch(u,o){o=Object.assign({},o||{});o.headers=Object.assign({},o.headers||{});if(PKEY)o.headers['x-di-key']=PKEY;return fetch(u,o).then(function(r){if(r.status===401){needPair(true);throw new Error('pair')}needPair(false);return r})}

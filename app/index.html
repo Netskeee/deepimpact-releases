@@ -288,11 +288,11 @@ function wire(){const w=$('#wheel');if(!w)return;const p=cur(),m=p.box.more,key=
   w.onpointerdown=e=>{w.setPointerCapture(e.pointerId);at(e)};w.onpointermove=e=>{if(w.hasPointerCapture(e.pointerId))at(e)};
   const sl=$('#wval');sl.value=Math.round(v*100);sl.oninput=()=>{v=sl.value/100;set()};show()}
 let TAB=null,ALL=false;
-// ---- a colour for each part of the box, the same seven and the same names as Colours on the box. 0 or missing = the theme's.
-const COLS=[['col_widget','Widgets: background'],['col_sel','Widgets: selected'],['col_outline','Widgets: outline'],['col_bar','Bottom bar'],['col_buttons','Bottom bar buttons'],['col_top','Top bar'],['col_icons','Top bar: icons + clock']];
+// ---- a colour for each part of the box, the same nine and the same names as Colours on the box. 0 or missing = the theme's.
+const COLS=[['col_widget','Widgets: background'],['col_sel','Widgets: selected'],['col_outline','Widgets: outline'],['col_bar','Bottom bar'],['col_buttons','Bottom bar buttons'],['col_top','Top bar'],['col_icons','Top bar: icons + clock'],['col_nav','SYNC nav bar'],['col_navsel','SYNC nav bar: selected']];
 const QUICK=['#1a1d24','#000000','#0b1c3a','#3c424c','#e8001d','#2f8fff','#2fe06a','#ffffff'];
 let COPEN=false,CPART='col_widget';
-function cshown(m,k){return hexOf(m[k])||{col_widget:'#1a1d24',col_sel:skin(cur()).acc,col_outline:'#4a505c',col_bar:'#11141a',col_buttons:'#ffffff',col_top:'#11141a',col_icons:'#ffffff'}[k]}
+function cshown(m,k){return hexOf(m[k])||{col_widget:'#1a1d24',col_sel:skin(cur()).acc,col_outline:'#4a505c',col_bar:'#11141a',col_buttons:'#ffffff',col_top:'#11141a',col_icons:'#ffffff',col_nav:'#11141a',col_navsel:skin(cur()).acc}[k]}
 function cpreview(m){const c=k=>cshown(m,k),light=h=>{const n=parseInt(h.slice(1),16);return((n>>16&255)*299+(n>>8&255)*587+(n&255)*114)/1000>165},ink=light(c('col_widget'))?'#101318':'#fff',card=`background:${c('col_widget')};border:2px solid ${c('col_outline')};border-radius:10px;padding:8px;color:${ink}`;
   return `<div style="background:#05070b;border-radius:12px;overflow:hidden"><div style="display:flex;justify-content:space-between;padding:6px 10px;background:${c('col_top')};color:${c('col_icons')}"><span>07:12</span><span>\u25cf \u25cf 6\u00b0</span></div>`
    +`<div style="display:grid;gap:8px;padding:10px"><div style="${card}">Now playing<div style="display:flex;gap:8px;margin-top:8px">${[0,1,2].map(i=>`<span style="width:44px;height:22px;border-radius:7px;background:${i===1?c('col_sel'):'#ffffff33'}"></span>`).join('')}</div></div><div style="${card}">Navigate</div></div>`

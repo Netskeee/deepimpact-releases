@@ -43,6 +43,9 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;heigh
 #ghead{display:flex;align-items:center;gap:14px;padding:4px 14px 14px}#ghead b{font-size:27px;font-weight:500}.ib{width:56px;padding:0;display:grid;place-items:center}
 #savebar{position:fixed;left:0;right:0;bottom:0;z-index:9;display:flex;align-items:center;gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}#savebar span{flex:1;color:var(--sub);font-size:17px}#savebar button{min-width:96px}#undo2{display:flex;align-items:center;gap:7px;min-height:42px;padding:0 13px 0 10px;font-size:18px}
 .hide{display:none!important}
+#fit{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;padding:14px 14px calc(16px + env(safe-area-inset-bottom))}#fit>div{max-width:592px;margin:0 auto;display:flex;flex-direction:column;gap:12px}#fit h2{margin:0;font-size:25px;font-weight:500}
+#fitbox{position:relative;width:100%;aspect-ratio:800/480;overflow:hidden;border-radius:14px;touch-action:none;cursor:grab;background:#000}#fitbox canvas{position:absolute;inset:0;width:100%;height:100%}#fitbox .sc{pointer-events:none;background:none}#fit .sl{margin-top:0}
+.del{position:absolute;right:6px;top:6px;width:30px;height:30px;border-radius:50%;background:#e8001d;color:#fff;display:grid;place-items:center}.del svg{margin:0!important}
 #scene [data-hit]{cursor:pointer}
 @keyframes sw{0%{transform:translateX(-120%) skewX(-20deg)}100%{transform:translateX(420%) skewX(-20deg)}}
 @keyframes aur{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
@@ -118,25 +121,36 @@ function isList(s){try{return Array.isArray(JSON.parse(s))}catch(e){return false
 function safe(ps){const o={};for(const n in ps)if(n!=='__proto__')o[n]=scrub(ps[n]);return o}
 // an edit the store hasn't got yet is kept on the phone, so closing the app doesn't lose it
 function hold(){try{if(dirty)localStorage.setItem('diUnsent',JSON.stringify(doc));else localStorage.removeItem('diUnsent')}catch(e){}}
-function adopt(d,trying){d.profiles=safe(d.profiles);if(typeof d.updated!=='number')d.updated=0;doc=d;if(!doc.auto)doc.auto={on:false,day:Object.keys(doc.profiles)[0],night:Object.keys(doc.profiles)[0]};for(const k in doc.profiles)fix(doc.profiles[k]);if(!doc.profiles[doc.active])doc.active=Object.keys(doc.profiles)[0];END=cap();if(!trying)saved=JSON.stringify(doc);render()}
+function adopt(d,trying){d.profiles=safe(d.profiles);if(typeof d.updated!=='number')d.updated=0;doc=d;if(!doc.auto)doc.auto={on:false,day:Object.keys(doc.profiles)[0],night:Object.keys(doc.profiles)[0]};for(const k in doc.profiles)fix(doc.profiles[k]);if(!doc.profiles[doc.active])doc.active=Object.keys(doc.profiles)[0];doc.photos=pics();END=cap();if(!trying){saved=JSON.stringify(doc);kept('diLast',saved)}render()}
 function status(t,c){const e=$('#stat');e.textContent=t;e.className='st '+(c||'')}
 async function api(method,body,q){
   const r=await kfetch('/api/doc'+(q||''),{method,headers:{'content-type':'application/json'},body:body?JSON.stringify(body):undefined,cache:'no-store'});
-  const j=await r.json().catch(()=>({}));return{s:r.status,j}}
+  const j=await r.json().catch(()=>({})),h=r.headers.get('x-di-seen');if(h)try{SEEN=JSON.parse(h);SEEN.sync=String(SEEN.sync).replace(BAD,'');SEEN.box=String(SEEN.box).replace(BAD,'')}catch(e){}
+  return{s:r.status,j}}
+// ---------- where a change has got to: every half minute the box says which settings it and SYNC have ----------
+let SEEN=null,LATEST='',WATCH=null;
+function arrived(){const s=SEEN;if(!doc||!s||!s.box)return['Synced','ok'];const up=s.ago<100,near=up&&s.syncAgo!==null&&s.syncAgo<130;
+  if(s.boxHas>=doc.updated)return[s.syncHas>=doc.updated?'On the box and SYNC':near?'On the box, SYNC next':'On the box','ok'];
+  return up?['Saved, on its way','ok']:['Saved. The box is off','']}
+function sayArrived(){if(draft)return;status(...arrived());const v=$('#ver');if(v)v.textContent=running()}
+/** After a Save: look every few seconds until it's all the way there, or three minutes are up. */
+function follow(){clearInterval(WATCH);const end=Date.now()+180000;WATCH=setInterval(()=>{if(Date.now()>end||draft||arrived()[0]==='On the box and SYNC')return clearInterval(WATCH);if(!document.hidden)load()},4000)}
+const agoIn=s=>s<100?'now':s<5400?Math.round(s/60)+' min ago':s<172800?Math.round(s/3600)+' hours ago':Math.round(s/86400)+' days ago';
+function running(){const s=SEEN,l=[];if(s&&s.box)l.push('Box '+s.box+(parseFloat(LATEST)>parseFloat(s.box)?' ('+LATEST+' is out)':'')+(s.ago<100?', on now':', last seen '+agoIn(s.ago)));if(s&&s.sync)l.push('SYNC '+s.sync+(s.ago<100&&s.syncAgo<130?', linked':''));l.push('App '+APPVER);return l.join('  \u00b7  ')}
 async function load(first){
   if(draft)return;
   try{const r=await api('GET',null,first||!doc?'':'?since='+doc.updated);
     if(r.j.empty){if(!doc)adopt(newDoc());status('Waiting for the box');return}       // never sent by itself: it could land on top of the real one
     if(r.s!==200){status(r.s===401?'Not paired':'Not synced: the store said '+r.s,'bad');return}
-    if(r.j.changed===false){status('Synced','ok');return}
+    if(r.j.changed===false){sayArrived();return}
     if(draft)return;
     if(r.j.profiles&&(!doc||r.j.updated>doc.updated)&&!dirty){adopt(r.j);status('Updated from the car','ok')}else if(!doc&&r.j.profiles)adopt(r.j);
-    status('Synced','ok')
+    sayArrived()
   }catch(e){status('Offline','bad')}}
-var UNDO=[],END=null,_ulast=0;const cap=()=>JSON.stringify({profiles:doc.profiles,active:doc.active,auto:doc.auto});
+var UNDO=[],END=null,_ulast=0;const cap=()=>JSON.stringify({profiles:doc.profiles,active:doc.active,auto:doc.auto,photos:doc.photos});
 function snap(){const n=Date.now();if(END&&n-_ulast>2500){UNDO.push(END);if(UNDO.length>30)UNDO.shift()}_ulast=n;END=cap()}
 function named(v){const n=(v||'').replace(/\|/g,'').trim();if(n&&n!==doc.active&&doc.profiles[n]){alert('There\'s already a '+n);return ''}return n===doc.active?'':n}
-function undo(){if(!UNDO.length){status('Nothing to undo');return}const o=JSON.parse(UNDO.pop());doc.profiles=o.profiles;doc.active=o.active;doc.auto=o.auto;for(const k in doc.profiles)fix(doc.profiles[k]);_ulast=0;touch();UNDO.pop();undoBtn();render()}
+function undo(){if(!UNDO.length){status('Nothing to undo');return}const o=JSON.parse(UNDO.pop());doc.profiles=o.profiles;doc.active=o.active;doc.auto=o.auto;doc.photos=o.photos;for(const k in doc.profiles)fix(doc.profiles[k]);_ulast=0;touch();UNDO.pop();undoBtn();render()}
 const agoTxt=ms=>{const d=new Date(ms),n=new Date(),same=d.toDateString()===n.toDateString();return (same?'Today':d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}))+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})};
 async function showHist(){let b=$('#histbox');if(b){b.remove();return}b=document.createElement('div');b.id='histbox';b.style.marginTop='10px';b.textContent='Loading…';$('#rsst').after(b);
  try{const v=(await(await kfetch('/api/doc?history=1',{cache:'no-store'})).json()).versions||[];b.innerHTML=v.length?'<div class="note" style="margin:4px 2px">Restoring one is saved as a new change, so you can always come back.</div>'+v.map(x=>`<div class="ord"><b style="display:block">${agoTxt(x.id)}<div class="note">changed on ${({phone:'the phone',box:'the box',sync:'SYNC',car:'the box'})[x.device]||'the car'} · ${x.profiles} profile${x.profiles===1?'':'s'}</div></b><button class="tx" style="width:92px" data-ver="${x.id}">Restore</button></div>`).join(''):'<div class="note">Nothing yet. A copy is kept each time your settings change, at most one every 10 minutes.</div>'}catch(e){b.textContent='Couldn\'t load them. Check your connection.'}}
@@ -153,12 +167,12 @@ function perFrame(f){let e=null;return x=>{const w=e;e=x;if(!w)requestAnimationF
 async function saveNow(){if(!draft)return;const was=saved?JSON.parse(saved).updated:0;let theirs=0;
   try{const r=await api('GET');if(r.s===200)theirs=r.j.updated||0}catch(e){}
   if(theirs>was&&!confirm('The car has changed something since you started. Save yours over it?'))return;
-  draft=false;keepDraft();doc.updated=Math.max(Date.now(),theirs+1);doc.device=DEV;saved=JSON.stringify(doc);dirty=true;hold();bar();status('Saving…');await save()}
+  draft=false;keepDraft();doc.updated=Math.max(Date.now(),theirs+1);doc.device=DEV;saved=JSON.stringify(doc);kept('diLast',saved);dirty=true;hold();bar();status('Saving…');await save()}
 function discard(){if(!draft||!saved||!confirm('Throw away everything since your last Save?'))return;draft=false;keepDraft();UNDO.length=0;undoBtn();adopt(JSON.parse(saved));bar();status('Changes thrown away');load()}
 $('#savebtn').onclick=saveNow;$('#discard').onclick=discard;
 let saving=false;
 async function save(){if(saving)return;saving=true;const sent=doc&&doc.updated;try{const r=await api('PUT',doc);if(r.s===409&&r.j.profiles){dirty=false;hold();adopt(r.j);status('Newer change from the car kept','ok');return}
-  if(r.s===200){if(doc.updated===sent){dirty=false;hold();status('Saved','ok')}else setTimeout(()=>save(),300)}else status('Not saved yet, trying again','bad')}catch(e){status('Offline, will send it later','bad')}finally{saving=false}}
+  if(r.s===200){if(doc.updated===sent){dirty=false;hold();status('Saved','ok');dropGone();follow()}else setTimeout(()=>save(),300)}else status('Not saved yet, trying again','bad')}catch(e){status('Offline, will send it later','bad')}finally{saving=false}}
 // ---------- colours: same maths as the car's Theme menu ----------
 function hsla(h,s,l,a){return`hsla(${h},${Math.round(s*100)}%,${Math.round(l*100)}%,${a})`}
 function tintOf(s,t,l0){const a=s[t],c=x=>Math.max(0,Math.min(1,x)),S=c(0.6+(a[1]-50)/50*0.6),L=c(l0+(a[2]-50)/50*0.15);return hsla(a[0],S,L,0.55+0.45*(a[3]/100))}
@@ -176,7 +190,7 @@ const IC={prev:'<path d="M21 5L13 12L21 19ZM13 5L5 12L13 19ZM2.600 5h2.400v14h-2
  list:'<path d="M4 5h3v3H4zM4 10.500h3v3H4zM4 16h3v3H4zM9 5h11v3H9zM9 10.500h11v3H9zM9 16h11v3H9z" fill="currentColor"/>',grid:'<path d="M3 3h4.400v4.400H3zM10 3h4.400v4.400H10zM17 3h4.400v4.400H17zM3 10h4.400v4.400H3zM10 10h4.400v4.400H10zM17 10h4.400v4.400H17zM3 17h4.400v4.400H3zM10 17h4.400v4.400H10zM17 17h4.400v4.400H17z" fill="currentColor"/>',
  prof:'<circle cx="12" cy="8" r="3.800"/><path d="M4.500 20.500c.8-4.200 3.600-6.300 7.500-6.300s6.700 2.100 7.500 6.300"/>',theme:'<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/>',rail:'<rect x="3" y="4" width="18" height="16" rx="2.500"/><path d="M15.500 4v16M18.200 8.200v.1M18.200 12v.1M18.200 15.800v.1"/>',
  home:'<path d="M3 11.500L12 4l9 7.500M6 9.500V20h12V9.500M10 20v-5.500h4V20"/>',colours:'<path d="M12 3a9 9 0 1 0 0 18c2 0 2-1.5 1.500-2.500s0-2.500 1.500-2.500h2.500c2 0 3.500-1.500 3.500-4C21 6.500 17 3 12 3z"/><g fill="currentColor" stroke="none"><circle cx="7.500" cy="11" r="1.600"/><circle cx="11" cy="7.500" r="1.600"/><circle cx="15.500" cy="8.500" r="1.600"/></g>',sliders:'<path d="M3 6h18M3 12h18M3 18h18"/><g fill="currentColor" stroke="none"><circle cx="8" cy="6" r="2.800"/><circle cx="16" cy="12" r="2.800"/><circle cx="9" cy="18" r="2.800"/></g>',undo:'<path d="M8.500 4L4 8.500L8.500 13M4 8.500h10a6 6 0 0 1 0 12H8"/>',
- back:'<path d="M20 12H5M11 5.500L4.500 12L11 18.500"/>',more:'<path d="M9 5l7 7l-7 7"/>',up:'<path d="M5 15l7-7l7 7"/>',down:'<path d="M5 9l7 7l7-7"/>',less:'<path d="M5 15l7-7l7 7"/>'};
+ back:'<path d="M20 12H5M11 5.500L4.500 12L11 18.500"/>',more:'<path d="M9 5l7 7l-7 7"/>',up:'<path d="M5 15l7-7l7 7"/>',down:'<path d="M5 9l7 7l7-7"/>',less:'<path d="M5 15l7-7l7 7"/>',plus:'<path d="M12 4v16M4 12h16"/>',close:'<path d="M6 6l12 12M18 6L6 18"/>'};
 const ico=(n,s)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
 // card top, card bottom, edge, button top, button bottom, lit top, lit bottom, accent, corners of cards and buttons
 const SKIN=[null,['#181c24e0','#080a0fe6','#ffffff50','#ffffff1c','#ffffff0e','#449eff','#1868e2','#4fa3ff',16,10],['#282b32','#030406','#d6deea90','#3a3e46','#0c0d10','#ecf1f8','#96a0b0','#e8eef6',12,8],['#424750f2','#202329f6','#e2e8f0a0','#3a3e46','#26292f','#ffb054','#de801e','#ffb054',14,9],
@@ -187,7 +201,54 @@ function skin(p){const F=p.fx,S=F.set==null?6:F.set,lay=F.lay==null?1:F.lay;if(!
  const own=p.box.more&&hexOf(p.box.more['L'+lay+'_acc']),c=SKIN[S].slice(),red=S===6&&p.sync.red===1;if(red){c[5]='#ff4a3d';c[6]='#b01c14';c[7]=c[2]='#ff4a3d'}if(own){c[5]=own;c[6]=dark(own,.36);c[7]=own;if(S===6)c[2]=own}
  if(S===6&&lay===2){c[0]='#ffffff30';c[1]='#ffffff14';c[2]='#ffffff30';c[3]='#ffffff24';c[4]='#ffffff18';c[8]=20;c[9]=13}else if(lay===2&&S!==5)c[8]=20;
  return{S,lay,c,acc:c[7],on:S===5?'#fff':lightCol(c[7])?'#101318':'#fff'}}
-function bgFor(p){const n=p.sync.photo|0;return !p.box.syncPhotos&&p.box.bgUrl?p.box.bgUrl:!p.box.syncPhotos&&LIVE?LIVE:n===0?RAW+'bg/electric.jpg':n===1?syncBg():RAW+'bg/lake.jpg'}
+function bgSync(p){const n=p.sync.photo|0;return n===3&&okPic(p.sync.bgUrl)?p.sync.bgUrl:n===1?syncBg():n===2?RAW+'bg/lake.jpg':RAW+'bg/electric.jpg'}
+function bgFor(p){return !p.box.syncPhotos&&p.box.bgUrl?p.box.bgUrl:!p.box.syncPhotos&&LIVE?LIVE:bgSync(p)}
+// ---------- your own photos: up to twelve, kept in the store, the box fetches the ones in use ----------
+const okPic=u=>typeof u==='string'&&/^https:\/\/[\w.-]+\/di\/bg-[\w.-]+\.jpg$/.test(u);
+function pics(){const l=(Array.isArray(doc.photos)?doc.photos:[]).filter(okPic);for(const n in doc.profiles){const p=doc.profiles[n];for(const u of[p.box.bgUrl,p.sync.bgUrl])if(okPic(u)&&!l.includes(u))l.push(u)}return l.slice(0,12)}
+const syncPics=()=>!!SEEN&&parseFloat(SEEN.sync)>=7.5;        // SYNC can show them from 7.5
+let PDEL=false,GONE=[];
+const picTile=(u,name,attr,on,bin)=>TB(`<span class="th pic"><img src="${u}" alt="">${bin?`<i class="del">${ico('close',18)}</i>`:''}</span>`,name,attr,on);
+function photoHtml(p){const s=p.sync,b=p.box,P=pics(),n=s.photo|0,built=[RAW+'bg/electric.jpg',syncBg(),RAW+'bg/lake.jpg'],own=(k,on)=>P.map((u,i)=>picTile(u,'Yours '+(i+1),`data-${k}="${u}"`,on===u,PDEL)).join('');
+  return H("SYNC's photo")+`<div class="g3">${SPH.map((x,i)=>picTile(built[i],x,`data-sp="${i}"`,n===i)).join('')}${syncPics()||n===3?own('sown',n===3?s.bgUrl:''):''}</div>`
+   +H("The box's photo")+`<div class="g3">${picTile(bgSync(p),'Same as SYNC','id="bgoff"',b.syncPhotos)}${!b.syncPhotos&&!b.bgUrl&&LIVE?picTile(LIVE,'Set on the box','disabled',true):''}${own('bown',b.syncPhotos?'':b.bgUrl)}${TB(`<span class="th pic" style="display:grid;place-items:center;color:var(--acc)">${ico('plus',38)}</span>`,'Add a photo','id="bgup"',false)}</div>`
+   +(P.length?GO(PDEL?'Done deleting':'Delete one of yours','data-pdel="1"','close'):'')+'<div class="note" id="bgst" style="margin:8px 2px 0"></div>'}
+/** Forgets a photo, wherever it's used. It leaves the store once this has been saved. */
+function dropPic(u){doc.photos=pics().filter(x=>x!==u);for(const n in doc.profiles){const p=doc.profiles[n];if(p.box.bgUrl===u){p.box.bgUrl='';p.box.syncPhotos=true}if(p.sync.bgUrl===u){delete p.sync.bgUrl;if(p.sync.photo===3)p.sync.photo=0}}GONE.push(u);if(!doc.photos.length)PDEL=false;touch();render()}
+function dropGone(){for(const u of GONE.splice(0))if(!pics().includes(u))kfetch('/api/bg?u='+encodeURIComponent(u),{method:'DELETE'}).catch(()=>{})}
+/** Browse, then this: drag and pinch until it sits right behind the real clock and buttons, then upload. */
+async function fitPhoto(file){
+  let im;try{im=await createImageBitmap(file)}catch(e){im=await new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=URL.createObjectURL(file)})}
+  if(!im||!(im.naturalWidth||im.width)){$('#bgst').textContent="That isn't a photo this phone can open";return}
+  let iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height;
+  if(Math.max(iw,ih)>2400){const k=2400/Math.max(iw,ih),c=document.createElement('canvas');c.width=Math.round(iw*k);c.height=Math.round(ih*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);im=c;iw=c.width;ih=c.height}      // a 50 megapixel one would crawl
+  const old=$('#fit');if(old)old.remove();
+  const o=document.createElement('div'),both=syncPics(),row=(id,name,max)=>`<div class="sl"><label>${name}</label><span></span><input type="range" id="${id}" min="0" max="${max}" value="0" style="background:linear-gradient(90deg,#2a2e37,var(--acc))"></div>`;
+  let z=1,x=0,y=0,dark=0,who=both?0:1;o.id='fit';
+  o.innerHTML=`<div><h2>Fit your photo</h2><div class="note">Drag it about, pinch to zoom. This is how it'll look.</div><div id="fitbox"><canvas width="800" height="480"></canvas><div class="sc">${scene(cur())}</div></div>${row('fzoom','Zoom',100)}${row('fdark','Darker, so the writing stands out',80)}${both?'<div id="fwho"></div>':''}<div class="seg"><button id="fno">Cancel</button><button id="fyes" class="on">Use it</button></div><div class="note" id="fsay"></div></div>`;
+  document.body.appendChild(o);
+  const c=o.querySelector('canvas'),g=c.getContext('2d'),box=o.querySelector('#fitbox'),sc=o.querySelector('.sc'),bg=sc.querySelector('[data-hit=bg]'),q=s=>o.querySelector(s),base=Math.max(800/iw,480/ih);if(bg)bg.remove();
+  const draw=()=>{const w=iw*base*z,h=ih*base*z,mx=(w-800)/2,my=(h-480)/2;x=Math.max(-mx,Math.min(mx,x));y=Math.max(-my,Math.min(my,y));g.drawImage(im,(800-w)/2+x,(480-h)/2+y,w,h);if(dark){g.fillStyle=`rgba(0,0,0,${dark/100})`;g.fillRect(0,0,800,480)}},soon=perFrame(draw);
+  const zoom=(n,ax,ay)=>{n=Math.max(1,Math.min(5,n));x=ax-(ax-x)*n/z;y=ay-(ay-y)*n/z;z=n;q('#fzoom').value=(z-1)*25;soon()};
+  const size=()=>{sc.style.transform=`scale(${box.clientWidth/800})`};size();draw();
+  const P=new Map();let d0=0,z0=1;const two=()=>{const[a,b]=[...P.values()];return[Math.hypot(a[0]-b[0],a[1]-b[1]),(a[0]+b[0])/2,(a[1]+b[1])/2]};
+  box.onpointerdown=e=>{box.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);if(P.size===2){d0=two()[0];z0=z}};
+  box.onpointermove=e=>{const a=P.get(e.pointerId);if(!a)return;const r=box.getBoundingClientRect(),k=800/r.width;x+=(e.clientX-a[0])*k/P.size;y+=(e.clientY-a[1])*k/P.size;P.set(e.pointerId,[e.clientX,e.clientY]);if(P.size===2&&d0){const[d,mx,my]=two();zoom(z0*d/d0,(mx-r.left)*k-400,(my-r.top)*k-240)}else soon()};
+  box.onpointerup=box.onpointercancel=e=>{P.delete(e.pointerId);d0=0};
+  box.onwheel=e=>{e.preventDefault();zoom(z*(e.deltaY<0?1.1:.9),0,0)};
+  q('#fzoom').oninput=e=>zoom(1+e.target.value/25,0,0);q('#fdark').oninput=e=>{dark=+e.target.value;soon()};
+  const pick=()=>{if(both)q('#fwho').innerHTML=opts(['Both','The box','SYNC'],who,'data-who')};pick();
+  o.onclick=async e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();
+    if(b.dataset.who){who=+b.dataset.who;return pick()}
+    if(b.id==='fno'){o.remove();return}
+    if(b.id!=='fyes')return;
+    b.disabled=true;b.textContent='Uploading\u2026';q('#fsay').textContent='';
+    try{draw();const j=await(await kfetch('/api/bg',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({data:c.toDataURL('image/jpeg',.88).split(',')[1]})})).json();if(!okPic(j.url))throw 0;
+      const p=cur();doc.photos=[j.url].concat(pics()).slice(0,12);
+      if(who!==1){p.sync.photo=3;p.sync.bgUrl=j.url}
+      if(who===0){p.box.syncPhotos=true;p.box.bgUrl=''}else if(who===1){p.box.syncPhotos=false;p.box.bgUrl=j.url}
+      o.remove();touch();render();$('#bgst').textContent='It\'s in. Press Save and the box picks it up within half a minute'+(both?'':". SYNC can use your photos from 7.5, which isn't out yet")+'.'
+    }catch(x){b.disabled=false;b.textContent='Try again';q('#fsay').textContent="It didn't upload. Is there a signal?"}}}
 
 /** One 800 x 480 picture of SYNC's Home. small = a thumbnail: nothing moves in it and nothing's outlined. */
 function scene(p,small){
@@ -288,7 +349,7 @@ let TAB=null,ALL=false;
 const COLS=[['main','Main colour'],['glow','Glow'],['col_widget','Widgets: background'],['col_sel','Widgets: lit buttons'],['col_outline','Widgets: outline'],['col_top','Top bar: background'],['col_icons','Top bar: clock and icons'],['col_bar',"The box's bottom bar: background"],['col_buttons',"The box's bottom bar: buttons"],['col_nav',"SYNC's nav bar: background"],['col_navsel',"SYNC's nav bar: the page you're on"]];
 const CGROUPS=[['Everything',[['main','Main'],['glow','Glow']]],['Widgets',[['col_widget','Panel'],['col_sel','Lit'],['col_outline','Outline']]],['Top bar',[['col_top','Bar'],['col_icons','Clock']]],['Bottom bar, box',[['col_bar','Bar'],['col_buttons','Buttons']]],['Nav bar, SYNC',[['col_nav','Bar'],['col_navsel','Lit']]]];
 const QUICK=['#1a1d24','#000000','#0b1c3a','#3c424c','#e8001d','#ff7a1a','#2fe06a','#2f8fff','#8b5cff','#ffffff'];
-const APPVER='30 Dec, 14:50';            // shown under the tiles, so we can tell an old copy from a new one
+const APPVER='30 Dec, 19:04',BUILD=202612301904;     // shown under the tiles. BUILD goes up with every update: a phone holding a lower one swaps itself over
 let CPART='main';
 const layOf=p=>p.fx.lay==null?1:p.fx.lay,setOf=p=>p.fx.set==null?6:p.fx.set;
 /** The colour picked for a part, '' = none: it follows something else (see follows). */
@@ -360,7 +421,7 @@ function render(){
    +(ALL?H('Top and bottom bar')+`<div class="g4">${BARS.slice(0,6).map((b,i)=>TB(barThumb(i),b,`data-bar="${i}"`,p.navStyle===i)).join('')}</div>`
     +(set===6?H("SYNC's red")+opts(['Deep','Lighter'],p.sync.red|0,'data-red'):''):'');
   $('#look').innerHTML=TAB!==1?'':H('Layout')+`<div class="g3">${LAYOUTS2.map((n,i)=>TB(mini(variant(p,q=>{q.fx.lay=i;if(i!==lay&&m&&m['L'+i+'_set']!=null)q.fx.set=m['L'+i+'_set']})),n,`data-hl="${i}"`,lay===i)).join('')}</div>`+H('Style')+`<div class="g4">${SETS.map((n,i)=>TB(mini(variant(p,q=>{q.fx.set=i})),n,`data-set="${i}"`,set===i)).join('')}</div>`
-   +(lay===2?'<div class="note" style="margin:22px 2px 0">Showroom puts the car on a stage, so it doesn\'t use a photo.</div>':H("SYNC's photo")+`<div class="g3">${SPH.map((n,i)=>TB(`<span class="th pic"><img src="${i===0?RAW+'bg/electric.jpg':i===1?syncBg():RAW+'bg/lake.jpg'}" alt=""></span>`,n,`data-sp="${i}"`,Math.min(2,p.sync.photo|0)===i)).join('')}</div>`+H("The box's photo")+`<div class="seg"><button class="${p.box.syncPhotos?'on':''}" id="bgoff">Same as SYNC</button><button class="${!p.box.syncPhotos&&p.box.bgUrl?'on':''}" id="bgup">One from this phone</button></div><div class="note" id="bgst" style="margin:8px 2px 0"></div>`)
+   +(lay===2?'<div class="note" style="margin:22px 2px 0">Showroom puts the car on a stage, so it doesn\'t use a photo.</div>':photoHtml(p))
    +H('Effects')+opts(['None','Subtle','Lively'],lvl,'data-lvl')+GO('Fine tune the effects','data-go="4"');
   // nav bar
   const sz=[64,74,92].indexOf(L.navWidth),shp=ids=>`<div class="g4">${ids.map(i=>TB(shapeThumb(i),i===99?'Blades':SHAPES[i],`data-shape="${i}"`,i===99?!L.navCompact:L.navCompact&&L.navShape===i)).join('')}</div>`,o=p.navOrder.split(','),hid=L.navHidden.split(',');
@@ -400,10 +461,11 @@ function fxUI(){const f=cur().fx,sl=(k,lab)=>`<div class="sl"><label>${lab}</lab
  document.querySelectorAll('[data-fx]').forEach(r=>{const n=r.nextElementSibling;r.oninput=()=>{f[r.dataset.fx]=+r.value;n.value=r.value;touch()};n.oninput=()=>{if(n.value==='')return;const v=Math.max(0,Math.min(100,+n.value));r.value=v;f[r.dataset.fx]=v;touch()};n.onblur=()=>{n.value=r.value}});
 }
 const SHAPES=['Pill','Rounded','Square','Flat','Tiles','No bar','Neon','Floating','Chamfer','Glass','Edges']
-function shrink(file){return new Promise((ok,no)=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=800;c.height=480;const g=c.getContext('2d');const r=Math.max(800/im.width,480/im.height),w=im.width*r,h=im.height*r;g.drawImage(im,(800-w)/2,(480-h)/2,w,h);ok(c.toDataURL('image/jpeg',0.85).split(',')[1])};im.onerror=no;im.src=URL.createObjectURL(file)})}
-async function upBg(file){$('#bgst').textContent='Uploading...';try{const d=await shrink(file);const r=await kfetch('/api/bg',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({data:d})});const j=await r.json();if(!j.url)throw 0;const b=cur().box;b.bgUrl=j.url;b.syncPhotos=false;touch();render();$('#bgst').textContent='Done: the box picks it up within 30 seconds'}catch(e){$('#bgst').textContent='Upload failed'}}
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!doc)return;const p=cur();
   if(t.dataset.sp){cur().sync.photo=+t.dataset.sp;touch();render();return}
+  if(t.dataset.pdel){PDEL=!PDEL;render();return}
+  if(t.dataset.sown||t.dataset.bown){const u=t.dataset.sown||t.dataset.bown;if(PDEL){if(confirm("Delete this photo? Anything using it goes back to SYNC's own."))dropPic(u);return}
+    if(t.dataset.sown){p.sync.photo=3;p.sync.bgUrl=u}else{p.box.syncPhotos=false;p.box.bgUrl=u}touch();render();return}
   if(t.dataset.prof!==undefined){if(t.dataset.prof!==doc.active){doc.active=t.dataset.prof;touch();render()}return}
   if(t.dataset.more){ALL=!ALL;render();return}
   if(t.dataset.mix){MIX=!MIX;render();return}
@@ -439,7 +501,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
   if(t.dataset.top){p.sync.layout.topBarMode=+t.dataset.top;touch();render();return}
   if(t.dataset.hide){const l=p.sync.layout,h=l.navHidden.split(',').filter(x=>x);const i=h.indexOf(t.dataset.hide);if(i<0)h.push(t.dataset.hide);else h.splice(i,1);l.navHidden=h.join(',');touch();render();return}
   if(t.id==='bgup'){$('#bgfile').click();return}
-  if(t.id==='bgoff'){LIVE=null;p.box.syncPhotos=true;p.box.bgUrl='';touch();render();$('#bgst').textContent='Back to SYNC photos';return}
+  if(t.id==='bgoff'){LIVE=null;p.box.syncPhotos=true;p.box.bgUrl='';touch();render();return}
   if(t.parentElement.id==='looks'){p.look=+t.dataset.i;touch();render()}
   else if(t.parentElement.id==='tabs'){part=t.dataset.p;PICK=true;render()}
   else if(t.dataset.d){const o=p.navOrder.split(','),i=+t.dataset.i,j=i+ +t.dataset.d;[o[i],o[j]]=[o[j],o[i]];p.navOrder=o.join(',');touch();render()}
@@ -450,16 +512,27 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
 });
 $('#impf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text());if(!j.profiles)throw 0;if(!confirm('Replace all profiles with the imported ones?'))return;j.updated=Date.now();adopt(j,true);touch();$('#rsst').textContent='Imported'}catch(x){$('#rsst').textContent='That file is not a Deep Impact export'}};
 $('#autoday').onchange=e=>{doc.auto.day=e.target.value;touch()};$('#autonight').onchange=e=>{doc.auto.night=e.target.value;touch()};
-$('#bgfile').onchange=e=>{if(e.target.files[0])upBg(e.target.files[0]);e.target.value=''};
+$('#bgfile').onchange=e=>{if(e.target.files[0])fitPhoto(e.target.files[0]);e.target.value=''};
 addEventListener('resize',()=>doc&&preview());
 // after the rest of this script has run: drawing the page needs what's declared further down
 setTimeout(()=>{let u=null;try{u=JSON.parse(localStorage.getItem('diUnsent'))}catch(e){}
   if(u&&u.profiles){adopt(u);dirty=true;status('Sending your last change…');save();return}
   let d=null;try{d=JSON.parse(localStorage.getItem('diDraft'))}catch(e){}
-  if(d&&d.doc&&d.doc.profiles){adopt(d.doc,true);saved=d.saved;draft=true;bar();status('Not saved')}else load(true)},0)
+  if(d&&d.doc&&d.doc.profiles){adopt(d.doc,true);saved=d.saved;draft=true;bar();status('Not saved');return}
+  try{const l=JSON.parse(kept('diLast'));if(l&&l.profiles)adopt(l)}catch(e){}load(true)},0)
 // every 20 seconds while it's on screen: send anything that didn't get through, or see what's new
 const turn=()=>{if(document.hidden)return;if(dirty){if(doc)save()}else load()};
 setInterval(turn,20000);addEventListener('online',turn);document.addEventListener('visibilitychange',()=>{turn();if(!document.hidden)pollLive()});
+// The phone opens its own copy of this app at once, then this looks for a newer one and swaps to it, also when you come back to it later.
+const REPO='https://raw.githubusercontent.com/Netskeee/deepimpact-releases/main/',kept=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}return null};
+let TOUCHED=0,LOOKED=0;addEventListener('pointerdown',()=>{TOUCHED=Date.now()},true);
+const buildOf=h=>+((/BUILD=(\d{12})/.exec(h||'')||[])[1]||0);
+function swap(){if(buildOf(kept('diApp'))<=BUILD)return;if(Date.now()-TOUCHED<6000||saving||dirty||$('#fit')){setTimeout(swap,3000);return}if(KT)keepDraft();location.reload()}
+async function fresh(){if(document.hidden||Date.now()-LOOKED<300000)return;LOOKED=Date.now();
+  const get=async(u,o)=>{const r=await fetch(u,o);if(!r.ok)throw 0;return r.text()};
+  try{const h=await get('https://api.github.com/repos/Netskeee/deepimpact-releases/contents/app/index.html',{headers:{Accept:'application/vnd.github.raw'}}).catch(()=>get(REPO+'app/index.html?t='+Date.now()));if(buildOf(h)>BUILD&&buildOf(h)>buildOf(kept('diApp')))kept('diApp',h);swap()}catch(e){}
+  try{const a=JSON.parse(await get(REPO+'apps.json')).apps.find(x=>x.package==='uk.deepimpact.launcher');LATEST=String(a.versionName).replace(/[^\d.]/g,'');const v=$('#ver');if(v)v.textContent=running()}catch(e){}}
+kept('diTry','0');if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});setTimeout(fresh,1200);document.addEventListener('visibilitychange',()=>setTimeout(fresh,400));
 
 // menu: six tiles, the same idea and the same order as the box and SYNC
 const PAGES=[['prof','Profiles'],['theme','Look'],['rail','Nav bar'],['home','Radio & top bar'],['sliders','Fine tune the effects'],['undo','Undo & copies'],['colours','Colours']];
@@ -470,11 +543,11 @@ var openTab;(function(){
  const t=document.createElement('div');t.id='tiles';
  const b=document.createElement('div');b.id='ghead';b.innerHTML=`<button class="ib" id="gback" aria-label="Back">${ico('back',24)}</button><b></b>`;
  first.before(t,b);$('#undo2').innerHTML=ico('undo',20)+'Undo';
- window.drawTiles=()=>{t.innerHTML=[0,1,6,2,3,5].map(i=>{const g=PAGES[i];return `<button data-tile="${i}">${ico(g[0],34)}<div><b>${g[1]}</b><span class="note">${saysNow(i).replace(/&/g,'&amp;').replace(/</g,'&lt;')}</span></div></button>`}).join('')+`<div class="note" id="ver" style="grid-column:1/-1;text-align:center;opacity:.7">App version ${APPVER}</div>`};
+ window.drawTiles=()=>{t.innerHTML=[0,1,6,2,3,5].map(i=>{const g=PAGES[i];return `<button data-tile="${i}">${ico(g[0],34)}<div><b>${g[1]}</b><span class="note">${saysNow(i).replace(/&/g,'&amp;').replace(/</g,'&lt;')}</span></div></button>`}).join('')+`<div class="note" id="ver" style="grid-column:1/-1;text-align:center;opacity:.8;white-space:normal">${running()}</div>`};
  openTab=function(g,back){FROM=g!==null&&TAB!==null&&FROM!==g&&g!==TAB?TAB:null;if(!back){if(g!==null&&TAB===null)history.pushState({p:1},'');else if(g===null&&TAB!==null&&history.state&&history.state.p){history.back();return}}TAB=g;ALL=false;PICK=false;cards.forEach(c=>c.classList.toggle('hide',+c.dataset.g!==g));t.classList.toggle('hide',g!==null);b.classList.toggle('hide',g===null);if(g!==null)b.lastChild.textContent=PAGES[g][1];try{sessionStorage.setItem('diG',g===null?'':g)}catch(e){}if(doc)render();window.scrollTo(0,0)};
  t.onclick=e=>{const x=e.target.closest('[data-tile]');if(x)openTab(+x.dataset.tile)};$('#gback').onclick=()=>FROM!==null?openTab(FROM):openTab(null);
  let st=null;try{const v=sessionStorage.getItem('diG');if(v!==null&&v!=='')st=+v}catch(e){}openTab(st);
- addEventListener('popstate',()=>{if(TAB===null)return;if(FROM!==null){const f=FROM;history.pushState({p:1},'');openTab(f)}else openTab(null,true)});       // the phone's Back button goes back to the tiles, not out of the app
+ addEventListener('popstate',()=>{const f=$('#fit');if(f){f.remove();history.pushState({p:1},'');return}if(TAB===null)return;if(FROM!==null){const f=FROM;history.pushState({p:1},'');openTab(f)}else openTab(null,true)});       // the phone's Back button goes back to the tiles, not out of the app
  // tap a part of the preview: open the page that changes it
  $('#scene').addEventListener('click',e=>{const x=e.target.closest('[data-hit]');if(!x||!doc)return;const h=x.dataset.hit,orig=(cur().fx.set|0)===0;
   if(h==='bar'||h==='clock'){CPART=h==='bar'?'col_top':'col_icons';openTab(6)}else if(h==='nav'||h==='icons')openTab(2);else if(orig&&h!=='bg'){part=h;openTab(6);PICK=true;preview()}else openTab(1)});

@@ -26,7 +26,7 @@ button.on{background:linear-gradient(var(--acc),var(--acc2));border-color:#fffff
 .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 button.tb{display:flex;flex-direction:column;align-items:center;gap:5px;padding:5px 5px 6px;font-size:17px;line-height:1.2;color:#cfd5de}button.tb>span:last-child{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 button.tb.on{background:#ffffff22;border-color:transparent;box-shadow:inset 0 0 0 3px var(--acc);color:#fff}
-.th{display:block;width:100%;position:relative;overflow:hidden;border-radius:9px;background:#101216}.th.pic{aspect-ratio:800/480}.th.pic>img{display:block;width:100%;height:100%;object-fit:cover}.th svg{display:block;margin:4px auto;max-width:100%}
+.th{display:block;width:100%;position:relative;overflow:hidden;border-radius:9px;background:#101216}.th.pic{aspect-ratio:800/480}.th.pic>img{display:block;width:100%;height:100%;object-fit:cover}.th svg{display:block;margin:4px auto;max-width:100%}.railth{height:150px;background:#0a1020 74% center/auto 170%}
 .go{display:flex;align-items:center;width:100%;text-align:left;margin-top:8px;padding:8px 14px 8px 16px;gap:12px;min-height:56px}.go b{flex:1;font-weight:500}.go .note{display:block;font-weight:400}.go svg{flex:none;color:var(--sub)}
 .go.line i{flex:none;width:56px;height:32px;border-radius:16px;background:#ffffff30;position:relative;transition:background .15s}.go.line i::after{content:'';position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:#b7bfca;transition:left .15s}.go.line.on{background:var(--face);border-color:var(--line);color:var(--ink)}.go.line.on i{background:var(--acc)}.go.line.on i::after{left:28px;background:var(--on)}
 .ord{display:flex;align-items:center;gap:8px;margin-top:8px;padding:4px 4px 4px 14px;min-height:58px;border:1px solid var(--line);border-radius:13px;background:#ffffff0a}.ord b{flex:1;font-weight:500;min-width:0;display:flex;align-items:center;gap:10px}.ord b{overflow:hidden;white-space:nowrap}.ord button{padding:0;flex:0 1 50px;min-width:38px;display:grid;place-items:center}.ord button.tx{flex:0 0 72px}
@@ -121,7 +121,7 @@ function isList(s){try{return Array.isArray(JSON.parse(s))}catch(e){return false
 function safe(ps){const o={};for(const n in ps)if(n!=='__proto__')o[n]=scrub(ps[n]);return o}
 // an edit the store hasn't got yet is kept on the phone, so closing the app doesn't lose it
 function hold(){try{if(dirty)localStorage.setItem('diUnsent',JSON.stringify(doc));else localStorage.removeItem('diUnsent')}catch(e){}}
-function adopt(d,trying){d.profiles=safe(d.profiles);if(typeof d.updated!=='number')d.updated=0;doc=d;if(!doc.auto)doc.auto={on:false,day:Object.keys(doc.profiles)[0],night:Object.keys(doc.profiles)[0]};for(const k in doc.profiles)fix(doc.profiles[k]);if(!doc.profiles[doc.active])doc.active=Object.keys(doc.profiles)[0];doc.photos=pics();END=cap();if(!trying){saved=JSON.stringify(doc);kept('diLast',saved)}render()}
+function adopt(d,trying){d.profiles=safe(d.profiles);if(typeof d.updated!=='number')d.updated=0;doc=d;if(!doc.auto)doc.auto={on:false,day:Object.keys(doc.profiles)[0],night:Object.keys(doc.profiles)[0]};for(const k in doc.profiles)fix(doc.profiles[k]);if(!doc.profiles[doc.active])doc.active=Object.keys(doc.profiles)[0];doc.photos=pics();doc.styles=okStyles(doc.styles);END=cap();if(!trying){saved=JSON.stringify(doc);kept('diLast',saved)}render()}
 function status(t,c){const e=$('#stat');e.textContent=t;e.className='st '+(c||'')}
 async function api(method,body,q){
   const r=await kfetch('/api/doc'+(q||''),{method,headers:{'content-type':'application/json'},body:body?JSON.stringify(body):undefined,cache:'no-store'});
@@ -147,10 +147,10 @@ async function load(first){
     if(r.j.profiles&&(!doc||r.j.updated>doc.updated)&&!dirty){adopt(r.j);status('Updated from the car','ok')}else if(!doc&&r.j.profiles)adopt(r.j);
     sayArrived()
   }catch(e){status('Offline','bad')}}
-var UNDO=[],END=null,_ulast=0;const cap=()=>JSON.stringify({profiles:doc.profiles,active:doc.active,auto:doc.auto,photos:doc.photos});
+var UNDO=[],END=null,_ulast=0;const cap=()=>JSON.stringify({profiles:doc.profiles,active:doc.active,auto:doc.auto,photos:doc.photos,styles:doc.styles});
 function snap(){const n=Date.now();if(END&&n-_ulast>2500){UNDO.push(END);if(UNDO.length>30)UNDO.shift()}_ulast=n;END=cap()}
 function named(v){const n=(v||'').replace(/\|/g,'').trim();if(n&&n!==doc.active&&doc.profiles[n]){alert('There\'s already a '+n);return ''}return n===doc.active?'':n}
-function undo(){if(!UNDO.length){status('Nothing to undo');return}const o=JSON.parse(UNDO.pop());doc.profiles=o.profiles;doc.active=o.active;doc.auto=o.auto;doc.photos=o.photos;for(const k in doc.profiles)fix(doc.profiles[k]);_ulast=0;touch();UNDO.pop();undoBtn();render()}
+function undo(){if(!UNDO.length){status('Nothing to undo');return}const o=JSON.parse(UNDO.pop());doc.profiles=o.profiles;doc.active=o.active;doc.auto=o.auto;doc.photos=o.photos;doc.styles=o.styles;for(const k in doc.profiles)fix(doc.profiles[k]);_ulast=0;touch();UNDO.pop();undoBtn();render()}
 const agoTxt=ms=>{const d=new Date(ms),n=new Date(),same=d.toDateString()===n.toDateString();return (same?'Today':d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}))+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})};
 async function showHist(){let b=$('#histbox');if(b){b.remove();return}b=document.createElement('div');b.id='histbox';b.style.marginTop='10px';b.textContent='Loading…';$('#rsst').after(b);
  try{const v=(await(await kfetch('/api/doc?history=1',{cache:'no-store'})).json()).versions||[];b.innerHTML=v.length?'<div class="note" style="margin:4px 2px">Restoring one is saved as a new change, so you can always come back.</div>'+v.map(x=>`<div class="ord"><b style="display:block">${agoTxt(x.id)}<div class="note">changed on ${({phone:'the phone',box:'the box',sync:'SYNC',car:'the box'})[x.device]||'the car'} · ${x.profiles} profile${x.profiles===1?'':'s'}</div></b><button class="tx" style="width:92px" data-ver="${x.id}">Restore</button></div>`).join(''):'<div class="note">Nothing yet. A copy is kept each time your settings change, at most one every 10 minutes.</div>'}catch(e){b.textContent='Couldn\'t load them. Check your connection.'}}
@@ -184,6 +184,262 @@ var LIVE=null;function pollLive(){kfetch('/api/live',{cache:'no-store'}).then(fu
 function syncBg(){const d=new Date(),doy=(d-new Date(d.getFullYear(),0,0))/864e5,k=Math.cos((doy-172)/365*2*Math.PI),rise=(6.5-1.9*k)*60,set=(18.5+1.9*k)*60,n=d.getHours()*60+d.getMinutes();
  const f=(n<rise-40||n>=set+40)?'di_bg_a':n<rise+80?'di_bg_b_sunrise':n>=set-80?'di_bg_b_sunset':'di_bg_c';
  return 'https://raw.githubusercontent.com/Netskeee/deepimpact-releases/main/app/bg/'+f+'.jpg'}
+// ---------- the drawn nav bars: SYNC's own file, copied in whole (app-test.py checks the two are the same) ----------
+const DR=(()=>{
+/*DIRails*/
+// Deep Impact: the nav bars that are drawn, not built from boxes (SYNC 7.5). One set of drawings for both ends: SYNC paints
+// them on a QML Canvas, the phone app on an HTML one, so the picture on the phone is what turns up in the car.
+// Plain old JavaScript only, because SYNC's is from 2015. Everything is drawn for a bar on the right; the caller mirrors it.
+//   base(x, k, w, h, n, bar, lit, who)   everything that stays put; who = the buttons' names, top to bottom
+//   mark(x, k, w, h, n, bar, lit, name)  the lit marker, drawn round 0,0; put it at markSpot() and it can slide
+//   spot / litSpot(k, i, n, w, h)   where button i's sign goes, unlit and lit: x, y, how big; and the marker's angle
+//   dark(k, on, bar, lit)           true = draw the sign near-black, a white one wouldn't show
+// bar and lit are colours as [red, green, blue], 0 to 255.
+var KINDS = {
+    11: { name: "Gate", w: 108, icon: 24 },
+    12: { name: "Dial", w: 108, icon: 28 },
+    13: { name: "Honeycomb", w: 112, icon: 30 },
+    14: { name: "Wave", w: 100, icon: 28 },
+    15: { name: "Spotlight", w: 116, icon: 28 },
+    16: { name: "Knobs", w: 82, icon: 26 },
+    17: { name: "Words", w: 128, icon: 22 },
+    18: { name: "Light strip", w: 80, icon: 30 },
+    19: { name: "Carbon", w: 92, icon: 28 },
+    20: { name: "App icons", w: 80, icon: 28 }
+}
+var ORDER = [17, 12, 18, 11, 19, 13, 14, 16, 15, 20]          // Matt's three first
+
+function rgb(h) { var n = parseInt(String(h).slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255] }
+function css(c, a) { return "rgba(" + Math.round(c[0]) + "," + Math.round(c[1]) + "," + Math.round(c[2]) + "," + (a === undefined ? 1 : a) + ")" }
+function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t] }
+var WHITE = [255, 255, 255], BLACK = [0, 0, 0]
+function up(c, t) { return mix(c, WHITE, t) }
+function down(c, t) { return mix(c, BLACK, t) }
+function pale(c) { return (c[0] * 299 + c[1] * 587 + c[2] * 114) / 1000 > 165 }
+
+function grad(x, x0, y0, x1, y1, stops) { var g = x.createLinearGradient(x0, y0, x1, y1); for (var i = 0; i < stops.length; i += 2) g.addColorStop(stops[i], stops[i + 1]); return g }
+function ball(x, cx, cy, r, fx, fy, stops) { var g = x.createRadialGradient(cx + fx, cy + fy, 0, cx, cy, r); for (var i = 0; i < stops.length; i += 2) g.addColorStop(stops[i], stops[i + 1]); return g }
+function box(x, l, t, w, h, r) {
+    r = Math.min(r, w / 2, h / 2)
+    x.beginPath(); x.moveTo(l + r, t); x.lineTo(l + w - r, t); x.quadraticCurveTo(l + w, t, l + w, t + r); x.lineTo(l + w, t + h - r); x.quadraticCurveTo(l + w, t + h, l + w - r, t + h)
+    x.lineTo(l + r, t + h); x.quadraticCurveTo(l, t + h, l, t + h - r); x.lineTo(l, t + r); x.quadraticCurveTo(l, t, l + r, t); x.closePath()
+}
+function dot(x, cx, cy, r) { x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2, false); x.closePath() }
+function hexa(x, cx, cy, r) { x.beginPath(); for (var i = 0; i < 6; i++) { var a = Math.PI / 6 + i * Math.PI / 3; x[i ? "lineTo" : "moveTo"](cx + r * Math.cos(a), cy + r * Math.sin(a)) } x.closePath() }
+function line(x, x0, y0, x1, y1, w, c) { x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y1); x.lineWidth = w; x.strokeStyle = c; x.stroke() }
+function noise(s) { return function () { s = s * 16807 % 2147483647; return s / 2147483647 } }        // the same "random" every time
+// a gradient between two circles of the same middle, written the one way every engine agrees on
+function ring(x, cx, cy, r0, r1, stops) { var g = x.createRadialGradient(cx, cy, 0, cx, cy, r1); for (var i = 0; i < stops.length; i += 2) g.addColorStop((r0 + (r1 - r0) * stops[i]) / r1, stops[i + 1]); return g }
+// a soft light round something: drawn as rings, because blurring is slow in the car
+function glow(x, path, c, size, a) { for (var i = size; i > 0; i -= 2) { path(); x.lineWidth = i * 2; x.strokeStyle = css(c, a / (size / 2)); x.stroke() } }
+
+var CUT = 520                       // the dial's radius; its middle is off the edge of the screen
+function spot(k, i, n, w, h) {
+    var H = h / n, y = H * (i + 0.5), m = KINDS[k], o = { x: w / 2, y: y, a: 0, s: m.icon }
+    if (k === 11) o.x = w / 2 + (i % 2 ? 1 : -1) * 25
+    else if (k === 12) { var d = y - h / 2, r = CUT - 42; o.x = CUT + 4 - Math.sqrt(r * r - d * d); o.a = -Math.asin(d / r) }
+    else if (k === 13) o.x = w - 3 - Math.sqrt(3) * H / 1.5 * (i % 2 ? 1 : 0.5)
+    else if (k === 14) o.x = w - 33
+    else if (k === 15) o.x = w - 32
+    else if (k === 17) o.x = w - 24
+    else if (k === 18) o.x = w / 2 + 6
+    else if (k === 19) o.x = w / 2 + 7
+    return o
+}
+// where the lit one's sign goes, when it isn't where the others are
+function litSpot(k, i, n, w, h) {
+    var o = spot(k, i, n, w, h)
+    if (k === 14) { o.x = 37; o.s = 30 }
+    else if (k === 15) { o.x = 28; o.s = 30 }
+    else if (k === 13 || k === 20 || k === 18) o.s += 2
+    return o
+}
+
+function markSpot(k, i, n, w, h) { return k === 14 || k === 15 ? litSpot(k, i, n, w, h) : spot(k, i, n, w, h) }
+function dim(k) { return k === 20 ? 1 : k === 17 ? 0.65 : 0.88 }        // how bright the signs that aren't lit are
+function dark(k, on, bar, lit) { return k === 20 ? false : on && k !== 17 && k !== 18 ? pale(lit) : pale(bar) }
+
+// ---------------------------------------------------------------- what stays put
+function base(x, k, w, h, n, bar, lit, who) {
+    var H = h / n, i, j, s, y, r = noise(7)
+    if (k === 11) {                 // a gated gear change: brushed plate, slot, a dish at every gear
+        box(x, 4, 5, w - 8, h - 10, 16); x.fillStyle = grad(x, 0, 0, w, h, [0, css(up(bar, 0.24)), 0.45, css(up(bar, 0.07)), 1, css(down(bar, 0.35))]); x.fill()
+        x.save(); box(x, 4, 5, w - 8, h - 10, 16); x.clip()
+        for (y = 5; y < h - 5; y++) { x.fillStyle = r() > 0.5 ? css(WHITE, r() * 0.055) : css(BLACK, r() * 0.13); x.fillRect(4, y, w - 8, 1) }
+        x.fillStyle = grad(x, 0, 0, w, 0, [0, css(WHITE, 0.10), 0.3, css(WHITE, 0), 0.75, css(WHITE, 0.05), 1, css(BLACK, 0.25)]); x.fillRect(4, 5, w - 8, h - 10)
+        x.restore()
+        box(x, 4.5, 5.5, w - 9, h - 11, 15.5); x.lineWidth = 1; x.strokeStyle = grad(x, 0, 0, w * 0.6, h, [0, css(WHITE, 0.55), 0.4, css(WHITE, 0.16), 1, css(BLACK, 0.6)]); x.stroke()
+        var c = w / 2, path = function () {
+            x.beginPath(); x.moveTo(c, H * 0.5); x.lineTo(c, h - H * 0.5)
+            for (var q = 0; q < n; q++) { var p = spot(11, q, n, w, h); x.moveTo(c, p.y); x.lineTo(p.x, p.y) }
+        }
+        x.lineCap = "round"; x.lineJoin = "round"
+        path(); x.lineWidth = 17; x.strokeStyle = css(WHITE, 0.26); x.save(); x.translate(0, 1); x.stroke(); x.restore()
+        path(); x.lineWidth = 16; x.strokeStyle = css(down(bar, 0.6)); x.stroke()
+        path(); x.lineWidth = 11; x.strokeStyle = "#030405"; x.stroke()
+        for (i = 0; i < n; i++) {
+            s = spot(11, i, n, w, h)
+            dot(x, s.x, s.y + 1, 21.5); x.fillStyle = css(WHITE, 0.30); x.fill()
+            dot(x, s.x, s.y, 21); x.fillStyle = grad(x, s.x, s.y - 21, s.x, s.y + 21, [0, "#050608", 1, css(up(bar, 0.20))]); x.fill()
+            dot(x, s.x, s.y, 18.5); x.fillStyle = ball(x, s.x, s.y, 19, 0, 7, [0, css(up(bar, 0.13)), 1, css(down(bar, 0.45))]); x.fill()
+        }
+    } else if (k === 12) {          // a big turned dial coming in from the side
+        var X = CUT + 4, Y = h / 2
+        x.save(); x.beginPath(); x.rect(0, 0, w, h); x.clip()
+        dot(x, X, Y, CUT + 3); x.fillStyle = css(BLACK, 0.45); x.fill()
+        dot(x, X, Y, CUT); x.fillStyle = grad(x, 0, 0, w * 0.4, h, [0, css(up(bar, 0.52)), 0.5, css(up(bar, 0.16)), 1, css(down(bar, 0.3))]); x.fill()
+        for (i = -150; i <= 150; i++) {     // knurling
+            var a = i * 0.0085 / 2 * 1.0, co = Math.cos(a), si = Math.sin(a)
+            line(x, X - (CUT - 1) * co, Y + (CUT - 1) * si, X - (CUT - 9) * co, Y + (CUT - 9) * si, 1, i % 2 ? css(BLACK, 0.55) : css(WHITE, 0.22))
+        }
+        dot(x, X, Y, CUT - 10); x.fillStyle = "#040507"; x.fill()
+        dot(x, X, Y, CUT - 12); x.fillStyle = ring(x, X, Y, CUT - 112, CUT - 12, [0, css(down(bar, 0.25)), 0.72, css(up(bar, 0.08)), 1, css(down(bar, 0.4))]); x.fill()
+        x.fillStyle = grad(x, 0, 0, 0, h, [0, css(WHITE, 0.13), 0.42, css(WHITE, 0), 1, css(BLACK, 0.35)]); dot(x, X, Y, CUT - 12); x.fill()
+        dot(x, X, Y, CUT - 78); x.lineWidth = 1; x.strokeStyle = css(WHITE, 0.13); x.stroke()
+        dot(x, X, Y, CUT - 79.5); x.strokeStyle = css(BLACK, 0.6); x.stroke()
+        for (i = 0; i < n; i++) {           // a mark at every place it stops
+            var t = spot(12, i, n, w, h).a
+            line(x, X - (CUT - 14) * Math.cos(t), Y - (CUT - 14) * Math.sin(t), X - (CUT - 20) * Math.cos(t), Y - (CUT - 20) * Math.sin(t), 2, css(WHITE, 0.5))
+        }
+        x.restore()
+    } else if (k === 13) {          // honeycomb
+        var R = H / 1.5
+        for (i = -1; i <= n; i++) {         // the comb carries on faintly round the edges
+            var gx = w - 3 - Math.sqrt(3) * R * (i % 2 === 0 ? 1.5 : 0) , gy = H * (i + 0.5)
+            hexa(x, gx, gy, R - 2.5); x.fillStyle = css(bar, 0.30); x.fill(); x.lineWidth = 1; x.strokeStyle = css(WHITE, 0.07); x.stroke()
+        }
+        for (i = 0; i < n; i++) {
+            s = spot(13, i, n, w, h)
+            hexa(x, s.x, s.y + 2, R - 1.5); x.fillStyle = css(BLACK, 0.4); x.fill()
+            hexa(x, s.x, s.y, R - 2.5); x.fillStyle = grad(x, s.x - R * 0.5, s.y - R, s.x + R * 0.4, s.y + R, [0, css(up(bar, 0.26), 0.96), 0.5, css(up(bar, 0.05), 0.96), 1, css(down(bar, 0.35), 0.96)]); x.fill()
+            x.lineWidth = 1.3; x.strokeStyle = grad(x, s.x - R, s.y - R, s.x + R, s.y + R, [0, css(WHITE, 0.65), 0.5, css(WHITE, 0.16), 1, css(WHITE, 0.05)]); x.stroke()
+            hexa(x, s.x, s.y, R - 7.5); x.lineWidth = 1; x.strokeStyle = css(BLACK, 0.35); x.stroke()
+        }
+    } else if (k === 14) {          // the bar the wave runs along
+        x.beginPath(); x.rect(32, 0, w - 32, h); x.fillStyle = grad(x, 32, 0, w, 0, [0, css(up(bar, 0.13), 0.97), 1, css(down(bar, 0.2), 0.97)]); x.fill()
+        line(x, 32.6, 0, 32.6, h, 1.2, css(WHITE, 0.30))
+    } else if (k === 15) {          // nothing but a shadow to read the signs against
+        x.fillStyle = grad(x, 0, 0, w, 0, [0, css(down(bar, 0.4), 0), 0.45, css(down(bar, 0.3), 0.6), 1, css(down(bar, 0.2), 0.94)]); x.fillRect(0, 0, w, h)
+        for (i = 1; i < n; i++) line(x, w - 54, H * i, w - 10, H * i, 1, css(WHITE, 0.12))
+    } else if (k === 16) {          // round push buttons, turned metal
+        for (i = 0; i < n; i++) {
+            s = spot(16, i, n, w, h); var q = Math.min(27, H / 2 - 2.5)
+            dot(x, s.x, s.y + 3, q + 1.5); x.fillStyle = css(BLACK, 0.45); x.fill()
+            for (j = 0; j < 72; j++) {      // light goes round a turned rim twice
+                var b = j / 72 * Math.PI * 2, v = 0.5 + 0.5 * Math.cos(2 * b + 1.1)
+                x.beginPath(); x.moveTo(s.x, s.y); x.arc(s.x, s.y, q, b, b + 0.1, false); x.closePath(); x.fillStyle = css(mix(down(bar, 0.1), [226, 231, 238], 0.12 + 0.72 * v * v)); x.fill()
+            }
+            dot(x, s.x, s.y, q - 4); x.fillStyle = "#050608"; x.fill()
+            dot(x, s.x, s.y, q - 5.6); x.lineWidth = 2; x.strokeStyle = css(lit, 0.26); x.stroke()
+            dot(x, s.x, s.y, q - 7.6); x.fillStyle = ball(x, s.x, s.y, q - 7, 0, -(q - 14), [0, css(up(bar, 0.30)), 0.6, css(up(bar, 0.05)), 1, css(down(bar, 0.45))]); x.fill()
+        }
+    } else if (k === 17) {          // words on a shadow
+        x.fillStyle = grad(x, 0, 0, w, 0, [0, css(down(bar, 0.5), 0), 0.5, css(down(bar, 0.4), 0.62), 1, css(down(bar, 0.3), 0.9)]); x.fillRect(0, 0, w, h)
+    } else if (k === 18) {          // smoked glass with a tube of light down its edge
+        x.fillStyle = grad(x, 0, 0, w, 0, [0, css(up(bar, 0.05), 0.70), 1, css(down(bar, 0.25), 0.94)]); x.fillRect(5, 0, w - 5, h)
+        x.fillStyle = grad(x, 0, 0, 34, 0, [0, css(lit, 0.20), 1, css(lit, 0)]); x.fillRect(5, 0, 34, h)
+        line(x, 5, 0, 5, h, 6, "#040507"); line(x, 5, 0, 5, h, 3, css(mix(bar, lit, 0.55)))
+    } else if (k === 19) {          // carbon fibre with a line of stitching
+        x.save(); box(x, 5, 5, w + 20, h - 10, 18); x.clip()
+        x.fillStyle = css(down(bar, 0.35)); x.fillRect(0, 0, w, h)
+        for (i = 0; i * 4 < w; i++) for (j = 0; j * 4 < h; j++) {
+            var over = ((i + j) & 3) < 2, sh = over ? 0.16 : 0.05
+            x.fillStyle = css(up(bar, sh)); x.fillRect(i * 4, j * 4, 4, 4)
+            x.fillStyle = css(over ? WHITE : BLACK, over ? 0.07 : 0.32); if (over) x.fillRect(i * 4, j * 4, 4, 1.4); else x.fillRect(i * 4 + 2.6, j * 4, 1.4, 4)
+        }
+        x.fillStyle = grad(x, 0, 0, w, h * 0.5, [0, css(WHITE, 0.20), 0.35, css(WHITE, 0.05), 0.36, css(WHITE, 0), 1, css(WHITE, 0)]); x.fillRect(0, 0, w, h)       // lacquer
+        x.fillStyle = grad(x, 0, 0, 0, h, [0, css(BLACK, 0), 0.6, css(BLACK, 0.1), 1, css(BLACK, 0.45)]); x.fillRect(0, 0, w, h)
+        x.restore()
+        box(x, 5.7, 5.7, w + 20, h - 11.4, 17.5); x.lineWidth = 1.4; x.strokeStyle = grad(x, 0, 0, w * 0.4, h, [0, css(WHITE, 0.55), 0.5, css(WHITE, 0.18), 1, css(WHITE, 0.06)]); x.stroke()
+        line(x, 17, 24, 17, h - 24, 5, css(BLACK, 0.35))
+        x.lineCap = "round"
+        for (y = 26; y < h - 28; y += 10) { line(x, 15.2, y + 7.5, 18.8, y + 1, 3.4, css(BLACK, 0.6)); line(x, 15.2, y + 6.5, 18.8, y, 2.4, css(up(lit, 0.12))) }
+    } else if (k === 20) for (i = 0; i < n; i++) { s = spot(20, i, n, w, h); app(x, s.x, s.y, Math.min(50, H - 7), APPS[APPFOR[who[i]] || 0]) }
+    x.lineCap = "butt"
+}
+var APPS = [["#97a1b1", "#535c6b"], ["#5b8cff", "#2447cf"], ["#4fd2ff", "#0a78dc"], ["#ff6a92", "#cf1748"], ["#ffc04a", "#ee7a00"], ["#54e07a", "#159a3e"], ["#b184ff", "#6231d3"], ["#ff6d5e", "#cc2318"]]
+var APPFOR = { settings: 0, apps: 1, climate: 2, audio: 3, nav: 4, phone: 5, carlink: 6, home: 7 }
+function app(x, cx, cy, z, c) {
+    var l = cx - z / 2, t = cy - z / 2
+    box(x, l, t + 2, z, z, z * 0.27); x.fillStyle = css(BLACK, 0.4); x.fill()
+    box(x, l, t, z, z, z * 0.27); x.fillStyle = grad(x, 0, t, 0, t + z, [0, c[0], 1, c[1]]); x.fill()
+    box(x, l + 0.6, t + 0.6, z - 1.2, z - 1.2, z * 0.26); x.lineWidth = 1.2; x.strokeStyle = grad(x, 0, t, 0, t + z, [0, css(WHITE, 0.6), 0.4, css(WHITE, 0.08), 1, css(BLACK, 0.2)]); x.stroke()
+}
+
+// ---------------------------------------------------------------- the lit one, drawn round 0,0
+function mark(x, k, w, h, n, bar, lit, name) {
+    var H = h / n, i, r = noise(3), q
+    if (k === 11) {                 // the gear knob
+        glow(x, function () { dot(x, 0, 0, 24) }, lit, 14, 0.30)
+        dot(x, 0, 3, 26); x.fillStyle = css(BLACK, 0.5); x.fill()
+        for (i = 0; i < 72; i++) { var b = i / 72 * Math.PI * 2, v = 0.5 + 0.5 * Math.cos(2 * b + 1.1); x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, 25.5, b, b + 0.1, false); x.closePath(); x.fillStyle = css(mix([70, 76, 86], [250, 252, 255], v)); x.fill() }
+        dot(x, 0, 0, 21.5); x.fillStyle = "#08090c"; x.fill()
+        dot(x, 0, 0, 20.5); x.fillStyle = ball(x, 0, 0, 22, -5, -9, [0, css(up(lit, 0.40)), 0.45, css(lit), 1, css(down(lit, 0.5))]); x.fill()
+        x.save(); dot(x, 0, 0, 20.5); x.clip(); x.fillStyle = grad(x, 0, -20, 0, 0, [0, css(WHITE, 0.45), 1, css(WHITE, 0)]); dot(x, 0, -17, 17); x.fill(); x.restore()
+    } else if (k === 12) {          // a lit slice of the dial, with its rim burning
+        var R = CUT - 42, d = (H / 2 - 3) / R, X = R
+        function slice(a, b) { x.beginPath(); x.arc(X, 0, a, Math.PI - d, Math.PI + d, false); x.arc(X, 0, b, Math.PI + d, Math.PI - d, true); x.closePath() }
+        slice(CUT - 13, CUT - 77); x.fillStyle = ring(x, X, 0, CUT - 77, CUT - 13, [0, css(down(lit, 0.5), 0.55), 1, css(lit, 0.98)]); x.fill()
+        slice(CUT - 13, CUT - 77); x.lineWidth = 1; x.strokeStyle = css(WHITE, 0.35); x.stroke()
+        for (i = 12; i > 0; i -= 2) { x.beginPath(); x.arc(X, 0, CUT - 5, Math.PI - d, Math.PI + d, false); x.lineWidth = i * 2; x.strokeStyle = css(lit, 0.09); x.stroke() }
+        x.beginPath(); x.arc(X, 0, CUT - 5, Math.PI - d, Math.PI + d, false); x.lineWidth = 7; x.strokeStyle = css(lit); x.stroke()
+        x.beginPath(); x.arc(X, 0, CUT - 5, Math.PI - d * 0.92, Math.PI + d * 0.92, false); x.lineWidth = 2; x.strokeStyle = css(up(lit, 0.75)); x.stroke()
+    } else if (k === 13) {
+        var a = H / 1.5 - 2.5
+        glow(x, function () { hexa(x, 0, 0, a) }, lit, 12, 0.34)
+        hexa(x, 0, 0, a); x.fillStyle = grad(x, -a * 0.5, -a, a * 0.4, a, [0, css(up(lit, 0.32)), 0.45, css(lit), 1, css(down(lit, 0.42))]); x.fill()
+        x.lineWidth = 1.6; x.strokeStyle = grad(x, -a, -a, a, a, [0, css(WHITE, 0.95), 0.6, css(WHITE, 0.3), 1, css(WHITE, 0.12)]); x.stroke()
+        hexa(x, 0, 0, a - 5); x.lineWidth = 1; x.strokeStyle = css(WHITE, 0.20); x.stroke()
+    } else if (k === 14) {          // the wave: the bar's own edge swelling out round the button. 0,0 is the button's middle
+        var e = 32 - 37, o = 3 - 37
+        x.beginPath(); x.moveTo(e + 2, -74); x.lineTo(e, -74); x.bezierCurveTo(e, -44, o, -40, o, 0); x.bezierCurveTo(o, 40, e, 44, e, 74); x.lineTo(e + 2, 74); x.closePath()
+        x.fillStyle = grad(x, o, 0, w - 37, 0, [0, css(up(bar, 0.17), 0.97), (32 - 3) / (w - 3), css(up(bar, 0.13), 0.97), 1, css(bar, 0.97)]); x.fill()
+        x.beginPath(); x.moveTo(e + 0.6, -74); x.bezierCurveTo(e + 0.6, -44, o + 0.6, -40, o + 0.6, 0); x.bezierCurveTo(o + 0.6, 40, e + 0.6, 44, e + 0.6, 74); x.lineWidth = 1.2; x.strokeStyle = css(WHITE, 0.42); x.stroke()
+        glow(x, function () { dot(x, 0, 0, 24) }, lit, 10, 0.30)
+        dot(x, 0, 0, 25.5); x.fillStyle = ball(x, 0, 0, 27, -5, -10, [0, css(up(lit, 0.34)), 0.5, css(lit), 1, css(down(lit, 0.36))]); x.fill()
+        x.lineWidth = 1.2; x.strokeStyle = grad(x, 0, -25, 0, 25, [0, css(WHITE, 0.8), 0.5, css(WHITE, 0.15), 1, css(BLACK, 0.2)]); x.stroke()
+    } else if (k === 15) {          // a card sticking out of the edge, wide enough for its name. 0,0 is the sign's middle
+        var l = -26, t = -H / 2 + 3
+        for (i = 10; i > 0; i -= 2) { box(x, l, t, w + 30, H - 6, 15); x.lineWidth = i * 2; x.strokeStyle = css(lit, 0.05); x.stroke() }
+        box(x, l, t, w + 30, H - 6, 15); x.fillStyle = grad(x, 0, t, 0, t + H - 6, [0, css(up(lit, 0.22)), 0.5, css(lit), 1, css(down(lit, 0.34))]); x.fill()
+        x.lineWidth = 1.3; x.strokeStyle = grad(x, 0, t, 0, t + H, [0, css(WHITE, 0.7), 0.5, css(WHITE, 0.15), 1, css(WHITE, 0.1)]); x.stroke()
+    } else if (k === 16) {          // its ring lights up, and a bit of that lands on the face
+        q = Math.min(27, H / 2 - 2.5)
+        for (i = 16; i > 0; i -= 2) { dot(x, 0, 0, q - 5.6); x.lineWidth = i * 2; x.strokeStyle = css(lit, 0.075); x.stroke() }
+        dot(x, 0, 0, q - 7.6); x.fillStyle = ball(x, 0, 0, q - 7, 0, q - 10, [0, css(up(lit, 0.15), 0.95), 0.6, css(lit, 0.62), 1, css(lit, 0.35)]); x.fill()
+        dot(x, 0, 0, q - 5.6); x.lineWidth = 3; x.strokeStyle = css(lit); x.stroke()
+        dot(x, 0, 0, q - 5.6); x.lineWidth = 1; x.strokeStyle = css(up(lit, 0.75)); x.stroke()
+    } else if (k === 17) {          // a bar of light under the word
+        box(x, -(w - 34), H / 2 - 13, w - 16, 3.5, 1.7); x.fillStyle = grad(x, -(w - 34), 0, 20, 0, [0, css(lit, 0), 0.4, css(lit), 1, css(lit)]); x.fill()
+    } else if (k === 18) {          // the bright bit of the tube, and the light it throws. 0,0 is the sign's middle
+        var tx = 5 - (w / 2 + 6)
+        x.save(); x.beginPath(); x.rect(tx, -H * 0.8, w, H * 1.6); x.clip()
+        x.save(); x.translate(tx, 0); x.scale(1, 0.62); q = x.createRadialGradient(0, 0, 0, 0, 0, w * 0.98); q.addColorStop(0, css(lit, 0.85)); q.addColorStop(0.35, css(lit, 0.34)); q.addColorStop(1, css(lit, 0)); x.fillStyle = q; x.fillRect(0, -w, w, w * 2); x.restore(); x.restore()
+        x.lineCap = "round"
+        for (i = 10; i > 0; i -= 2) line(x, tx, -H / 2 + 9, tx, H / 2 - 9, 5 + i * 2, css(lit, 0.09))
+        line(x, tx, -H / 2 + 8, tx, H / 2 - 8, 5, css(lit)); line(x, tx, -H / 2 + 10, tx, H / 2 - 10, 2.2, css(up(lit, 0.8))); x.lineCap = "butt"
+    } else if (k === 19) {          // an anodised plate, riveted on
+        var bw = 54, bh = Math.min(48, H - 8)
+        box(x, -bw / 2, -bh / 2 + 3, bw, bh, 11); x.fillStyle = css(BLACK, 0.55); x.fill()
+        x.save(); box(x, -bw / 2, -bh / 2, bw, bh, 11); x.clip(); x.fillStyle = grad(x, -bw / 2, -bh / 2, bw / 2, bh / 2, [0, css(up(lit, 0.36)), 0.5, css(lit), 1, css(down(lit, 0.4))]); x.fillRect(-bw, -bh, bw * 2, bh * 2)
+        for (i = -bh / 2; i < bh / 2; i++) { x.fillStyle = r() > 0.5 ? css(WHITE, r() * 0.13) : css(BLACK, r() * 0.13); x.fillRect(-bw / 2, i, bw, 1) } x.restore()
+        box(x, -bw / 2 + 0.7, -bh / 2 + 0.7, bw - 1.4, bh - 1.4, 10.4); x.lineWidth = 1.4; x.strokeStyle = grad(x, 0, -bh / 2, 0, bh / 2, [0, css(WHITE, 0.85), 0.5, css(WHITE, 0.25), 1, css(BLACK, 0.35)]); x.stroke()
+    } else if (k === 20) {          // a bright ring round a bigger one
+        var z = Math.min(50, H - 7) + 5
+        glow(x, function () { box(x, -z / 2, -z / 2, z, z, z * 0.28) }, lit, 10, 0.40)
+        box(x, -z / 2, -z / 2, z, z, z * 0.28); x.lineWidth = 3; x.strokeStyle = css(up(lit, 0.35)); x.stroke()
+        app(x, 0, 0, z - 2, APPS[APPFOR[name] || 0])
+    }
+}
+/*DIRails end*/
+return{KINDS,ORDER,base,mark,spot,litSpot,markSpot,dim,dark,rgb}})();
+const RPIC=new Map();
+/** A drawn nav bar as a picture, 440 high: kept, because the same one is wanted all over the page. */
+function railPic(k,n,li,left,B,A,who){const key=[k,n,li,left,B,A,who].join();let u=RPIC.get(key);if(u)return u;
+ const w=DR.KINDS[k].w,z=1.5,c=document.createElement('canvas');c.width=w*z;c.height=440*z;const x=c.getContext('2d');x.scale(z,z);if(left){x.translate(w,0);x.scale(-1,1)}
+ x.save();DR.base(x,k,w,440,n,B,A,who);x.restore();
+ if(li>=0){const q=DR.markSpot(k,li,n,w,440);x.translate(q.x,q.y);x.rotate(q.a);DR.mark(x,k,w,440,n,B,A,who[li])}
+ u=c.toDataURL();if(RPIC.size>90)RPIC.clear();RPIC.set(key,u);return u}
 // ---------- the pictures: SYNC's Home as it would look, measured from the car's own layouts ----------
 const RAW='https://raw.githubusercontent.com/Netskeee/deepimpact-releases/main/app/';
 const IC={prev:'<path d="M21 5L13 12L21 19ZM13 5L5 12L13 19ZM2.600 5h2.400v14h-2.400z" fill="currentColor"/>',next:'<path d="M3 5L11 12L3 19ZM11 5L19 12L11 19ZM19 5h2.400v14h-2.400z" fill="currentColor"/>',
@@ -250,12 +506,30 @@ async function fitPhoto(file){
       o.remove();touch();render();$('#bgst').textContent='It\'s in. Press Save and the box picks it up within half a minute'+(both?'':". SYNC can use your photos from 7.5, which isn't out yet")+'.'
     }catch(x){b.disabled=false;b.textContent='Try again';q('#fsay').textContent="It didn't upload. Is there a signal?"}}}
 
-/** One 800 x 480 picture of SYNC's Home. small = a thumbnail: nothing moves in it and nothing's outlined. */
-function scene(p,small){
+const NAVFILL=['#10213f','#14171d','#14161b','#3a3f48','#46505f','#0c1017','#14171d'],RAILW=L=>!L.navCompact?168:DR.KINDS[L.navShape]?DR.KINDS[L.navShape].w:L.navWidth;       // navFill and railWidth in SYNC's settings store
+const RNAMES={settings:'Settings',apps:'Apps',climate:'Climate',audio:'Audio',nav:'Nav',phone:'Phone',home:'Home'};
+/** SYNC's nav bar on its own. plain = in the style's colours, not yours; on = which button is lit. */
+function railHtml(p,plain,on,hi=()=>''){
+  const s=p.sync,L2=s.layout,{S,lay,c,acc:own,on:ink}=skin(p),M=plain?{}:p.box.more||{},mine=x=>hexOf(M['col_'+x]),mS=mine('sel'),mO=mine('outline'),mN=mine('nav'),mark=mine('navsel'),acc=mS||own,cut=S===6&&lay!==2,poly=n=>`clip-path:polygon(${n}px 0,100% 0,100% calc(100% - ${n}px),calc(100% - ${n}px) 100%,0 100%,0 ${n}px);`,
+   RW=RAILW(L2),ord=p.navOrder.split(',').filter(m=>m==='settings'||!L2.navHidden.split(',').includes(m)).filter(m=>m!=='carlink').concat(['home']),n=ord.length,shp=L2.navShape,I=L2.navIconSize,H=440/n,side=L2.navLeft?'left':'right',edge=mO||(S?'#ffffff30':'#6cc6ff66'),mk=mark||acc,lit=mark||mS,back=mN&&L2.navCompact?`linear-gradient(${mN}f2,${mN}f2)`:S?`linear-gradient(${S===3?'#3c414af2':S===4?'#465064d8':'#171a20f0'},${S===3?'#24272df6':S===4?'#2c3646e0':'#0a0c10f6'})`:navgOf(s),rad={0:Math.min(34,RW/2),1:16,6:24,9:20}[shp]||0,inr=!!mark||[0,1,6,9].includes(shp),
+   sign=(m,x,y,z,col,o)=>`<div data-hit="icons" style="position:absolute;left:${x-z/2}px;top:${y-z/2}px;width:${z}px;height:${z}px;background:${col};opacity:${o};-webkit-mask:url(${gurl(m,gget(p,m)||1)}) center/contain no-repeat;mask:url(${gurl(m,gget(p,m)||1)}) center/contain no-repeat;${hi('icons')}"></div>`;
+  let r=`<div data-hit="nav" style="position:absolute;${side}:0;top:40px;bottom:0;width:${RW}px;${L2.autoHideNav?'opacity:.4;':''}${hi('nav')}">`;
+  if(L2.navCompact&&DR.KINDS[shp]){const A=DR.rgb(mk),B=DR.rgb(mN||NAVFILL[S]),li=ord.indexOf(on),left=L2.navLeft;
+   r+=`<img alt="" src="${railPic(shp,n,li,left,B,A,ord)}" style="position:absolute;left:0;top:0;width:${RW}px;height:440px;pointer-events:none">`;
+   r+=ord.map((m,i)=>{const up=i===li,q=up?DR.litSpot(shp,i,n,RW,440):DR.spot(shp,i,n,RW,440),x=left?RW-q.x:q.x,col=DR.dark(shp,up,B,A)?'#101318':'#fff',z=shp===17?(up?23:18):20,word=shp===17||(shp===15&&up);
+    return sign(m,x,q.y,q.s,col,up?1:DR.dim(shp))+(word?`<div style="position:absolute;top:${q.y-z*.66}px;font-size:${z}px;font-weight:500;white-space:nowrap;pointer-events:none;color:${col==='#fff'&&!up?'#c3cad5':col};${(shp===17)===left?'left':'right'}:${shp===17?42:48}px;${shp===15?(left?'left:auto;right:48px':'right:auto;left:48px'):''}">${RNAMES[m]}</div>`:'')}).join('')}
+  else if(L2.navCompact){if(![4,5,7].includes(shp))r+=`<div style="position:absolute;inset:${shp===3?0:5}px;border-radius:${rad}px;${shp===6?`border:3px solid ${mk};`:shp===10?`background:${back};border-left:5px solid ${mk};border-right:5px solid ${mk};`:`background:${back};border:1px solid ${edge};`}${shp===9?'opacity:.55;':''}${shp===8?poly(16):''}"></div>`;
+   r+=ord.map((m,i)=>{const up=m===on,y=i*H+(H-50)/2,b=up?`<div style="position:absolute;left:${inr?11:3}px;right:${inr?11:3}px;top:${y}px;height:50px;border-radius:${inr?({1:11,6:18,9:15}[shp]||24):cut?0:12}px;${lit&&(mark||[1,6].includes(S))?`background:linear-gradient(${lit},${dark(lit,.35)});border:1px solid #ffffff66`:[1,6].includes(S)?`background:linear-gradient(${c[5]},${c[6]})`:`background:${acc}55;border:1px solid ${acc}`}"></div>`:shp===4||shp===7?`<div style="position:absolute;left:3px;right:3px;top:${y}px;height:50px;border-radius:${shp===7?22:12}px;background:${back};border:1px solid ${edge}"></div>`:'';
+    const under=up?(inr?mk:mN):mN;return b+sign(m,RW/2,i*H+H/2,I,under&&lightCol(under)?'#101318':S?'#fff':piconOf(s),1)}).join('')}
+  else{const blade=mine('blade'),bl=mine('bladesel')||mS;
+   r+=ord.map((m,i)=>{const up=m===on,bw=148+i*20/(n-1),y=i*H+(H-54)/2,own2=up?bl:blade;return `<div data-hit="icons" style="position:absolute;${side}:0;top:${y}px;width:${bw}px;height:54px;clip-path:${L2.navLeft?'polygon(0 0,calc(100% - 18px) 0,100% 100%,0 100%)':'polygon(18px 0,100% 0,100% 100%,0 100%)'};background:${own2?`linear-gradient(${own2},${dark(own2,up?.38:.16)})`:up?`linear-gradient(${S?c[5]+','+c[6]:acc+','+dark(acc,.3)})`:back};color:${own2?lightCol(own2)?'#101318':'#fff':up?ink:'#fff'}"><div style="position:absolute;left:${L2.navLeft?12:26}px;top:14px;width:26px;height:26px;background:currentColor;-webkit-mask:url(${gurl(m,gget(p,m)||1)}) center/contain no-repeat;mask:url(${gurl(m,gget(p,m)||1)}) center/contain no-repeat"></div><div style="position:absolute;left:${L2.navLeft?46:60}px;top:15px;font-size:17px;font-weight:500">${RNAMES[m].toUpperCase()}</div></div>`}).join('')}
+  return r+'</div>'}
+/** One 800 x 480 picture of SYNC's Home. small = a thumbnail: nothing moves in it and nothing's outlined. own = in your colours; a thumbnail otherwise shows the plain style. */
+function scene(p,small,own=!small){
  const s=p.sync,F=p.fx,L2=s.layout,k=skin(p),{S,lay,c}=k,
   // the Colours page, drawn the way SYNC draws it. Not in thumbnails: those are there to show the styles apart
-  M=small?{}:p.box.more||{},mine=x=>hexOf(M['col_'+x]),mW=mine('widget'),mS=mine('sel'),mO=mine('outline'),mT=mine('top'),mI=mine('icons'),mN=mine('nav'),mark=mine('navsel'),acc=mS||k.acc,tone=(h,by)=>{const n=parseInt(h.slice(1),16),f=x=>Math.round(x+(255-x)*by).toString(16).padStart(2,'0');return '#'+f(n>>16&255)+f(n>>8&255)+f(n&255)},paleW=!!mW&&lightCol(mW),CARDS=[],show=lay===2,gc=F.hi||acc,cut=S===6&&!show,hi=n=>!small&&PICK&&part===n&&TAB===6?'outline:3px solid #fff;outline-offset:-3px;':'';
- const txt=S?'#f2f5fa':ptextOf(s),sub='#a4adba',RW=L2.navCompact?L2.navWidth:168,W=L2.autoHideNav?800:800-RW,X0=L2.navLeft&&!L2.autoHideNav?RW:0;
+  M=own?p.box.more||{}:{},mine=x=>hexOf(M['col_'+x]),mW=mine('widget'),mS=mine('sel'),mO=mine('outline'),mT=mine('top'),mI=mine('icons'),acc=mS||k.acc,tone=(h,by)=>{const n=parseInt(h.slice(1),16),f=x=>Math.round(x+(255-x)*by).toString(16).padStart(2,'0');return '#'+f(n>>16&255)+f(n>>8&255)+f(n&255)},paleW=!!mW&&lightCol(mW),CARDS=[],show=lay===2,gc=F.hi||acc,cut=S===6&&!show,hi=n=>!small&&PICK&&part===n&&TAB===6?'outline:3px solid #fff;outline-offset:-3px;':'';
+ const txt=S?'#f2f5fa':ptextOf(s),sub='#a4adba',RW=RAILW(L2),W=L2.autoHideNav?800:800-RW,X0=L2.navLeft&&!L2.autoHideNav?RW:0;
  const gl=F.glow?`box-shadow:0 0 ${4+F.glow/6}px ${F.glow/40}px ${gc}${Math.round(40+F.glow*1.5).toString(16).slice(0,2).padStart(2,'0')};`:'',sh=F.shine&&!small?`<div class="shine" style="opacity:${F.shine/100}"></div>`:'';
  const poly=n=>`clip-path:polygon(${n}px 0,100% 0,100% calc(100% - ${n}px),calc(100% - ${n}px) 100%,0 100%,0 ${n}px);`;
  const face=(x,y,w,h,t,b,edge,r,n,hit,inner,extra)=>{const at=`position:absolute;left:${X0+x}px;top:${y}px;width:${w}px;height:${h}px;`;
@@ -294,17 +568,11 @@ function scene(p,small){
   h+=clk(20+R,62,82)+tx(20+R,166,17,'WEDNESDAY 23 DECEMBER','color:#b4bbc6;letter-spacing:3px')+card(7+R,188,259,124)+tx(20+R,196,14,'NOW PLAYING',`color:${sub};font-weight:500`)+tx(20+R,217,27,'HEART DANCE','font-weight:500')+btn(20+R,262,66,42,false,ico('prev',22))+btn(92+R,262,84,42,true,ico('list',22))+btn(182+R,262,66,42,false,ico('next',22));
   h+=ST.map((n,i)=>btn(8+i*pw,322,pw-6,40,i===1,n,16)).join('')+card(8,370,W-16,103)+tx(44,399,36,'19.5°','font-weight:500')+btn(142*Q,400,72*Q,44,false,'AUTO',16)+btn(230*Q,400,40*Q,44,false,'−',24)+bars(276*Q,438,3,14*Q,8*Q,12,4)+btn(377*Q,400,40*Q,44,false,'+',24)+['FACE','FEET','SCREEN'].map((n,i)=>btn((433+i*86)*Q,400,70*Q,44,i===1,n,16)).join('')}
  // the nav bar
- {const ord=p.navOrder.split(',').filter(m=>m==='settings'||!L2.navHidden.split(',').includes(m)).filter(m=>m!=='carlink').concat(['home']),n=ord.length,shp=L2.navShape,I=L2.navIconSize,H=440/n,side=L2.navLeft?'left':'right',edge=mO||(S?'#ffffff30':'#6cc6ff66'),mk=mark||acc,lit=mark||mS,back=mN&&L2.navCompact?`linear-gradient(${mN}f2,${mN}f2)`:S?`linear-gradient(${S===3?'#3c414af2':S===4?'#465064d8':'#171a20f0'},${S===3?'#24272df6':S===4?'#2c3646e0':'#0a0c10f6'})`:navgOf(s),rad={0:Math.min(34,RW/2),1:16,6:24,9:20}[shp]||0,inr=!!mark||[0,1,6,9].includes(shp);
-  let r=`<div data-hit="nav" style="position:absolute;${side}:0;top:40px;bottom:0;width:${RW}px;${L2.autoHideNav?'opacity:.4;':''}${hi('nav')}">`;
-  if(L2.navCompact){if(![4,5,7].includes(shp))r+=`<div style="position:absolute;inset:${shp===3?0:5}px;border-radius:${rad}px;${shp===6?`border:3px solid ${mk};`:shp===10?`background:${back};border-left:5px solid ${mk};border-right:5px solid ${mk};`:`background:${back};border:1px solid ${edge};`}${shp===9?'opacity:.55;':''}${shp===8?poly(16):''}"></div>`;
-   r+=ord.map((m,i)=>{const on=m==='home',y=i*H+(H-50)/2,b=on?`<div style="position:absolute;left:${inr?11:3}px;right:${inr?11:3}px;top:${y}px;height:50px;border-radius:${inr?({1:11,6:18,9:15}[shp]||24):cut?0:12}px;${lit&&(mark||[1,6].includes(S))?`background:linear-gradient(${lit},${dark(lit,.35)});border:1px solid #ffffff66`:[1,6].includes(S)?`background:linear-gradient(${c[5]},${c[6]})`:`background:${acc}55;border:1px solid ${acc}`}"></div>`:shp===4||shp===7?`<div style="position:absolute;left:3px;right:3px;top:${y}px;height:50px;border-radius:${shp===7?22:12}px;background:${back};border:1px solid ${edge}"></div>`:'';
-    return b+`<div data-hit="icons" style="position:absolute;left:${(RW-I)/2}px;top:${i*H+(H-I)/2}px;width:${I}px;height:${I}px;background:${S?'#fff':piconOf(s)};-webkit-mask:url(${gurl(m,gget(p,m)||1)}) center/contain no-repeat;mask:url(${gurl(m,gget(p,m)||1)}) center/contain no-repeat;${hi('icons')}"></div>`}).join('')}
-  else r+=ord.map((m,i)=>{const on=m==='home',bw=148+i*20/(n-1),y=i*H+(H-54)/2;return `<div style="position:absolute;${side}:0;top:${y}px;width:${bw}px;height:54px;clip-path:${L2.navLeft?'polygon(0 0,calc(100% - 18px) 0,100% 100%,0 100%)':'polygon(18px 0,100% 0,100% 100%,0 100%)'};background:${on?`linear-gradient(${S?c[5]+','+c[6]:acc+','+dark(acc,.3)})`:back};color:${on?k.on:'#fff'}"><div style="position:absolute;left:${L2.navLeft?12:26}px;top:14px;width:26px;height:26px;background:currentColor;-webkit-mask:url(${gurl(m,gget(p,m)||1)}) center/contain no-repeat;mask:url(${gurl(m,gget(p,m)||1)}) center/contain no-repeat"></div><div style="position:absolute;left:${L2.navLeft?46:60}px;top:15px;font-size:17px;font-weight:500">${({settings:'SETTINGS',apps:'APPS',climate:'CLIMATE',audio:'AUDIO',nav:'NAV',phone:'PHONE',home:'HOME'})[m]}</div></div>`}).join('');
-  h+=r+'</div>'}
+ h+=railHtml(p,small&&!own,'home',hi);
  return h}
-let _th=0,PICK=false;             // PICK: a part has been chosen on Fine tune, so it's outlined in the picture
+let _th=0,PICK=false,OLD=false;             // OLD: the older shapes or styles are showing. PICK: a part has been chosen on Fine tune, so it's outlined in the picture
 /** A thumbnail of one set of choices, the same picture as the big one. */
-const mini=q=>`<span class="th pic"><span class="sc" data-mini>${scene(q,++_th)}</span></span>`;
+const mini=(q,own,over)=>`<span class="th pic"><span class="sc" data-mini>${scene(q,++_th,!!own)}</span>${over||''}</span>`;
 const variant=(p,f)=>{const q=Object.assign({},p,{fx:Object.assign({},p.fx),sync:p.sync,box:p.box});f(q);return q};
 function fitMinis(){document.querySelectorAll('[data-mini]').forEach(e=>{const w=e.parentElement.clientWidth;if(w)e.style.transform=`scale(${w/800})`})}
 function preview(){const p=cur();$('#scene').innerHTML=scene(p);$('#scene').style.transform=`scale(${$('#pvbox').clientWidth/800})`;
@@ -312,21 +580,9 @@ function preview(){const p=cur();$('#scene').innerHTML=scene(p);$('#scene').styl
 addEventListener('resize',()=>{if(doc){preview();fitMinis()}});
 // ---------- visual thumbnails ----------
 const _W='#f3f5f9',_F='#ffffff26',_S='#ffffff80';
-const _dots=(ys)=>ys.map(y=>`<circle cx="18" cy="${y}" r="3.2" fill="${_W}"/>`).join('');
-function shapeThumb(i){
- const f=`fill="${_F}" stroke="${_S}" stroke-width="1"`;let b='',d=_dots([14,26,38]);
- if(i===0)b=`<rect x="6" y="3" width="24" height="46" rx="12" ${f}/>`;
- else if(i===1)b=`<rect x="6" y="3" width="24" height="46" rx="6" ${f}/>`;
- else if(i===2)b=`<rect x="6" y="3" width="24" height="46" ${f}/>`;
- else if(i===3)b=`<rect x="0" y="0" width="36" height="52" ${f}/>`;
- else if(i===4){b=[7,19,31].map(y=>`<rect x="6" y="${y}" width="24" height="11" rx="3" ${f}/>`).join('');d=_dots([12.5,24.5,36.5])}
- else if(i===6)b=`<rect x="6" y="3" width="24" height="46" rx="9" fill="none" stroke="var(--acc)" stroke-width="2.5"/>`;
- else if(i===7){b=[6,19,32].map(y=>`<rect x="8" y="${y}" width="20" height="13" rx="6.5" ${f}/>`).join('');d=_dots([12.5,25.5,38.5])}
- else if(i===8)b=`<polygon points="10,3 26,3 31,8 31,44 26,49 10,49 5,44 5,8" ${f}/>`;
- else if(i===9)b=`<rect x="6" y="3" width="24" height="46" rx="8" fill="#ffffff33" stroke="#ffffff99" stroke-width="1"/><rect x="9" y="6" width="5" height="40" rx="2" fill="#ffffff44"/>`;
- else if(i===10)b=`<rect x="6" y="3" width="24" height="46" ${f}/><rect x="5" y="3" width="3" height="46" fill="var(--acc)"/><rect x="28" y="3" width="3" height="46" fill="var(--acc)"/>`;
- else if(i===99)return `<svg width="36" height="52" viewBox="0 0 36 52">${[4,19,34].map(y=>`<polygon points="4,${y+14} 10,${y} 32,${y} 32,${y+14}" ${f}/>`).join('')}${[9,24,39].map(y=>`<rect x="12" y="${y}" width="14" height="3" rx="1.5" fill="${_W}"/>`).join('')}</svg>`;
- return `<svg width="36" height="52" viewBox="0 0 36 52">${b}${d}</svg>`}
+/** A nav bar shape on your own background, in your own colours: the top four or five buttons. 99 = Blades. */
+function shapeThumb(i){const p=cur(),q=variant(p,q=>{q.sync=Object.assign({},p.sync,{layout:Object.assign({},p.sync.layout,{navCompact:i!==99,navShape:i===99?0:i,autoHideNav:false,navHidden:''})})}),e=q.sync.layout.navLeft?'left':'right';
+ return `<span class="th railth" style="background-image:url(${bgFor(p)})"><span style="position:absolute;top:-25px;${e}:0;width:190px;height:480px;transform-origin:${e} top;transform:scale(.62)">${railHtml(q,false,'climate')}</span></span>`}
 function cardThumb(i){const st=['fill="#ffffff22" stroke="#ffffffaa"','fill="#565c68" stroke="#ffffff66"','fill="none" stroke="#ffffffcc" stroke-width="2"','fill="#ffffff22" stroke="none"'][i];
  return `<svg width="52" height="32" viewBox="0 0 52 32"><rect x="2" y="2" width="48" height="28" rx="7" ${st}/>${i===0?'<polygon points="12,2 22,2 14,30 4,30" fill="#ffffff33"/>':''}<rect x="9" y="12" width="22" height="3" rx="1.5" fill="${_W}"/><rect x="9" y="18" width="14" height="3" rx="1.5" fill="${_W}" opacity=".7"/></svg>`}
 function animThumb(i){return `<svg width="52" height="32" viewBox="0 0 52 32"><defs><linearGradient id="ga" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--acc)"/><stop offset=".5" stop-color="#0b0c10"/><stop offset="1" stop-color="var(--acc)"/></linearGradient><radialGradient id="gp"><stop offset="0" stop-color="var(--acc)"/><stop offset="1" stop-color="#0b0c10"/></radialGradient></defs><rect x="1" y="1" width="50" height="30" rx="6" fill="${i===1?'url(#ga)':i===2?'url(#gp)':'#0b0c10'}" stroke="#ffffff30"/>${i===3?[[10,8],[22,20],[34,10],[42,24],[16,25],[30,5]].map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="1.6" fill="#fff"/>`).join(''):''}${i===0?'<line x1="12" y1="26" x2="40" y2="6" stroke="#9ba4b1" stroke-width="2"/>':''}</svg>`}
@@ -345,11 +601,50 @@ let MIX=false;                              // the colour wheel is open
 function hsv2hex(h,s,v){const f=n=>{const k=(n+h/60)%6;return Math.round(255*(v-v*s*Math.max(0,Math.min(k,4-k,1)))).toString(16).padStart(2,'0')};return '#'+f(5)+f(3)+f(1)}
 function hex2hsv(c){const n=parseInt(c.slice(1),16),r=(n>>16&255)/255,g=(n>>8&255)/255,b=(n&255)/255,v=Math.max(r,g,b),d=v-Math.min(r,g,b);let h=!d?0:v===r?((g-b)/d+6)%6:v===g?(b-r)/d+2:(r-g)/d+4;return[h*60,v?d/v:0,v]}
 let TAB=null,ALL=false;
+// ---------- styles: Smoked, and any you save. A saved one is how everything's painted and shaped: colours, effects, the nav bar's shape. Not the layout, the photo or what's on the screen ----------
+const FXKEYS=['glow','shine','anim','press','pulse','cycle','round','speed','style'],TINTS=['cards','widgets','nav','icons','text'];
+let STED=false;
+/** What this profile looks like now, as a style. The box remembers some of it for each layout; the one that's showing counts. */
+function styleNow(p){const l=layOf(p),m=p.box.more||{},s=p.sync,L=s.layout,o={set:setOf(p),red:s.red|0,hi:p.fx.hi||'',bar:p.navStyle|0,barc:s.bar.slice(0,4),clock:s.clockOn?s.clock.slice(0,3):0,nav:[L.navCompact?L.navShape|0:99,L.navWidth|0,L.navIconSize|0],fx:FXKEYS.map(k=>+p.fx[k]||0),m:{}};
+  if(o.bar!==6)delete o.barc;
+  for(const k of Object.keys(m).sort()){const a=/^L(\d)_(\w+)$/.exec(k);if(typeof m[k]==='number'&&m[k]&&(a?+a[1]===l&&a[2]!=='set':/^col_/.test(k)))o.m[a?'*'+a[2]:k]=m[k]}
+  if(!o.set){o.look=p.look|0;o.accent=p.box.accent;o.tints=TINTS.map(k=>s[k].slice(0,4))}
+  return o}
+/** Puts a style on. It goes on all three layouts, so changing layout doesn't lose it. */
+function wear(p,o){const m=p.box.more,s=p.sync,L=s.layout;
+  if(m){for(const k in m)if(/^L\d_/.test(k)||/^col_/.test(k))delete m[k];for(let l=0;l<3;l++){m['L'+l+'_set']=o.set;for(const k in o.m)if(k[0]==='*')m['L'+l+'_'+k.slice(1)]=o.m[k]}for(const k in o.m)if(k[0]!=='*')m[k]=o.m[k]}
+  p.fx.set=o.set;s.red=o.red|0;p.fx.hi=o.hi||'';p.navStyle=o.bar|0;if(o.barc)s.bar=o.barc.slice();s.clockOn=!!o.clock;s.clock=o.clock?o.clock.slice():[210,100,95];
+  if(o.nav){L.navCompact=o.nav[0]!==99;if(L.navCompact)L.navShape=o.nav[0];L.navWidth=o.nav[1];L.navIconSize=o.nav[2]}
+  if(o.fx)FXKEYS.forEach((k,i)=>{p.fx[k]=typeof NEWPROF().fx[k]==='boolean'||k==='press'?!!o.fx[i]:o.fx[i]});
+  if(!o.set&&o.tints){p.look=o.look;p.box.accent=o.accent;TINTS.forEach((k,i)=>s[k]=o.tints[i].slice())}
+  return p}
+const plainStyle=i=>({set:i,red:0,hi:'',bar:0,clock:0,m:{}}),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+/** Saved styles come in with the settings, so each is rebuilt from the kinds of thing it ought to hold. */
+function okStyles(a){const n=(x,lo,hi)=>Math.max(lo,Math.min(hi,Math.round(+x)||0)),nums=(x,k,hi)=>Array.isArray(x)&&x.length===k?x.map(v=>n(v,0,hi)):null,seen={},out=[];
+  for(const x of Array.isArray(a)?a:[]){const q=x&&x.s,name=String(x&&x.n||'').replace(BAD,'').trim().slice(0,24);if(!q||typeof q!=='object'||!name||seen[name]||out.length>=24)continue;seen[name]=1;
+   const o={set:n(q.set,0,6),red:n(q.red,0,1),hi:/^#[0-9a-f]{6}$/i.test(q.hi||'')?q.hi:'',bar:n(q.bar,0,6)},b=nums(q.barc,4,360),c=nums(q.clock,3,360),v=nums(q.nav,3,200),f=nums(q.fx,FXKEYS.length,100);
+   if(o.bar===6&&b)o.barc=b;else if(o.bar===6)o.bar=0;o.clock=c||0;o.nav=v||[0,74,30];o.fx=f||FXKEYS.map(()=>0);o.m={};
+   for(const k of Object.keys(q.m||{}).sort())if(/^(\*(acc|panel|room|icons)|col_[a-z]+)$/.test(k)&&typeof q.m[k]==='number'&&q.m[k])o.m[k]=q.m[k]|0;
+   if(!o.set){o.look=n(q.look,-1,9);o.accent=/^#[0-9a-f]{6}$/i.test(q.accent||'')?q.accent:'#5DB4FF';o.tints=TINTS.map((k,i)=>nums(q.tints&&q.tints[i],4,360)||DEF_SYNC()[k])}
+   out.push({n:name,s:o})}
+  return out}
+const styleIs=p=>{const o=styleNow(p);return(doc.styles||[]).find(x=>same(x.s,o))},isPlain=p=>{const o=styleNow(p);return!Object.keys(o.m).length&&!o.hi&&!o.bar&&!o.clock};
+function styleHtml(p){const set=setOf(p),mine=styleIs(p),plain=isPlain(p),esc=x=>x.replace(/&/g,'&amp;'),
+   tile=i=>TB(mini(wear(JSON.parse(JSON.stringify(p)),plainStyle(i)),true),SETS[i],`data-set="${i}"`,!mine&&set===i&&plain),was=(doc.styles||[]).find(x=>x.n===p.sty);
+  return H('Style')+`<div class="g3">${tile(1)}${(doc.styles||[]).map((x,i)=>TB(mini(wear(JSON.parse(JSON.stringify(p)),x.s),true,STED?`<i class="del">${ico('sliders',18)}</i>`:''),esc(x.n),`data-sty="${i}"`,mine===x)).join('')}${mine?'':TB(`<span class="th pic" style="display:grid;place-items:center;color:var(--acc)">${ico('plus',38)}</span>`,'Save this look','id="stnew"',false)}</div>`
+   +(!mine&&was?GO(`Keep these changes in ${esc(was.n)}`,'id="stkeep"','undo'):'')+(!mine&&!plain?'<div class="note" style="margin:10px 2px 0">You\'ve changed the colours. Save this look and it\'s here to go back to, in any profile.</div>':'')
+   +((doc.styles||[]).length?GO(STED?'Done':'Rename or delete one of yours','data-sted="1"',STED?'less':'more'):'')
+   +GO(OLD?'Hide the older styles':'Older styles','data-old="1"',OLD?'less':'down')+(OLD?`<div class="g3" style="margin-top:10px">${[6,2,3,4,5,0].map(tile).join('')}</div>`:'')}
+/** Saves what's showing as a style, over an older one of the same name if that's what's wanted. */
+function saveStyle(name){const n=(name||'').replace(BAD,'').replace(/[|]/g,'').trim().slice(0,24);if(!n)return;const l=doc.styles||(doc.styles=[]),i=l.findIndex(x=>x.n===n),x={n,s:styleNow(cur())};
+  if(SETS.includes(n)){alert(n+' is one of the built-in ones. Pick another name.');return}
+  if(i>=0){if(!confirm('There\'s already a '+n+'. Replace it?'))return;l[i]=x}else{if(l.length>=24){alert('That\'s 24 styles. Delete one first.');return}l.push(x)}
+  cur().sty=n;touch();render()}
 // ---- a colour for each part of the box, the same nine and the same names as Colours on the box. 0 or missing = the theme's.
-const COLS=[['main','Main colour'],['glow','Glow'],['col_widget','Widgets: background'],['col_sel','Widgets: lit buttons'],['col_outline','Widgets: outline'],['col_top','Top bar: background'],['col_icons','Top bar: clock and icons'],['col_bar',"The box's bottom bar: background"],['col_buttons',"The box's bottom bar: buttons"],['col_nav',"SYNC's nav bar: background"],['col_navsel',"SYNC's nav bar: the page you're on"]];
-const CGROUPS=[['Everything',[['main','Main'],['glow','Glow']]],['Widgets',[['col_widget','Panel'],['col_sel','Lit'],['col_outline','Outline']]],['Top bar',[['col_top','Bar'],['col_icons','Clock']]],['Bottom bar, box',[['col_bar','Bar'],['col_buttons','Buttons']]],['Nav bar, SYNC',[['col_nav','Bar'],['col_navsel','Lit']]]];
+const COLS=[['main','Main colour'],['glow','Glow'],['col_widget','Widgets: background'],['col_sel','Widgets: lit buttons'],['col_outline','Widgets: outline'],['col_top','Top bar: background'],['col_icons','Top bar: clock and icons'],['col_bar',"The box's bottom bar: background"],['col_buttons',"The box's bottom bar: buttons"],['col_nav',"SYNC's nav bar: background"],['col_navsel',"SYNC's nav bar: the page you're on"],['col_blade',"SYNC's Blades: background"],['col_bladesel',"SYNC's Blades: the page you're on"]];
+const CGROUPS=[['Everything',[['main','Main'],['glow','Glow']]],['Widgets',[['col_widget','Panel'],['col_sel','Lit'],['col_outline','Outline']]],['Top bar',[['col_top','Bar'],['col_icons','Clock']]],['Bottom bar, box',[['col_bar','Bar'],['col_buttons','Buttons']]],['Nav bar, SYNC',[['col_nav','Bar'],['col_navsel','Lit']]],['Blades, SYNC',[['col_blade','Blades'],['col_bladesel','Lit']]]];
 const QUICK=['#1a1d24','#000000','#0b1c3a','#3c424c','#e8001d','#ff7a1a','#2fe06a','#2f8fff','#8b5cff','#ffffff'];
-const APPVER='30 Dec, 19:11',BUILD=202612301911;     // shown under the tiles. BUILD goes up with every update: a phone holding a lower one swaps itself over
+const APPVER='30 Dec, 21:40',BUILD=202612302140;     // shown under the tiles. BUILD goes up with every update: a phone holding a lower one swaps itself over
 let CPART='main';
 const layOf=p=>p.fx.lay==null?1:p.fx.lay,setOf=p=>p.fx.set==null?6:p.fx.set;
 /** The colour picked for a part, '' = none: it follows something else (see follows). */
@@ -362,18 +657,18 @@ function cput(k,c){const p=cur(),m=p.box.more;
   if(k==='col_top')topBar(m);
   if(k==='col_icons'){if(c){const a=hslOf(c);p.sync.clock=a;p.sync.clockOn=true}else{p.sync.clock=[210,100,95];p.sync.clockOn=false}}}
 function cshown(m,k){const p=cur();if(k==='main')return skin(p).acc;if(k==='glow')return cget('glow')||skin(p).acc;const bar=p.navStyle>0&&p.navStyle<6?['','#1f5fbf','#000000','#3a3f47','#8a1f2c',skin(p).acc][p.navStyle]:'#11141a';
-  return hexOf(m[k])||{col_widget:'#1a1d24',col_sel:skin(p).acc,col_outline:'#4a505c',col_bar:bar,col_buttons:'#ffffff',col_top:bar,col_icons:p.sync.clockOn?hsl2hex(p.sync.clock):'#ffffff',col_nav:'#11141a',col_navsel:hexOf(m.col_sel)||skin(p).acc}[k]}
+  return hexOf(m[k])||{col_widget:'#1a1d24',col_sel:skin(p).acc,col_outline:'#4a505c',col_bar:bar,col_buttons:'#ffffff',col_top:bar,col_icons:p.sync.clockOn?hsl2hex(p.sync.clock):'#ffffff',col_nav:NAVFILL[setOf(p)],col_navsel:hexOf(m.col_sel)||skin(p).acc,col_blade:'#14171d',col_bladesel:hexOf(m.col_sel)||skin(p).acc}[k]}
 // the style's own lit colour, whatever highlight has been picked over it
 function styleCol(){const p=cur();if(!(p.fx.set==null?6:p.fx.set))return '#5db4ff';const M=Object.assign({},p.box.more);delete M['L'+(p.fx.lay==null?1:p.fx.lay)+'_acc'];return skin(Object.assign({},p,{box:Object.assign({},p.box,{more:M})})).acc}
 /** What a part does when it has no colour of its own, in words (Matt, 30 Dec: "Use theme sets it to pink"; it was copying his highlight). */
-function follows(k){return k==='main'?"Style's own":k==='glow'||(k==='col_sel'&&cget('main'))||(k==='col_navsel'&&cget('main')&&!cget('col_sel'))?'Same as main':k==='col_navsel'&&cget('col_sel')?'Same as widgets':"Style's own"}
+function follows(k){return k==='main'?"Style's own":k==='glow'||(k==='col_sel'&&cget('main'))||(/^col_(nav|blade)sel$/.test(k)&&cget('main')&&!cget('col_sel'))?'Same as main':/^col_(nav|blade)sel$/.test(k)&&cget('col_sel')?'Same as widgets':"Style's own"}
 // the picture: every part that can be coloured, with the one being changed ringed
-function cpreview(m){const c=k=>cshown(m,k),light=h=>{const n=parseInt(h.slice(1),16);return((n>>16&255)*299+(n>>8&255)*587+(n&255)*114)/1000>165},ink=light(c('col_widget'))?'#101318':'#fff',
+function cpreview(m){const c=k=>cshown(m,k),light=h=>{const n=parseInt(h.slice(1),16);return((n>>16&255)*299+(n>>8&255)*587+(n&255)*114)/1000>165},ink=light(c('col_widget'))?'#101318':'#fff',NB=cur().sync.layout.navCompact?'col_nav':'col_blade',
   on=k=>CPART===k||(CPART==='main'&&/sel$/.test(k))?';outline:3px dashed #ffd400;outline-offset:1px;position:relative;z-index:1':'',card=`background:${c('col_widget')};border:3px solid ${c('col_outline')};border-radius:10px;padding:8px;color:${ink}`;
   return `<div class="note" style="margin:0 2px 6px">Changing: <b>${COLS.find(x=>x[0]===CPART)[1]}</b></div><div style="background:#05070b;border-radius:12px;overflow:hidden;padding:4px">`
    +`<div style="display:flex;justify-content:space-between;padding:6px 10px;background:${c('col_top')};color:${c('col_icons')}${on('col_top')}"><span style="padding:0 3px${on('col_icons')}">07:12</span><span>\u25cf \u25cf 6\u00b0</span></div>`
    +`<div style="display:flex;gap:8px;padding:8px"><div style="flex:1;display:grid;gap:8px"><div style="${card}${on('col_widget')}">Now playing<div style="display:flex;gap:8px;margin-top:8px">${[0,1,2].map(i=>`<span style="width:44px;height:22px;border-radius:7px;background:${i===1?c('col_sel'):'#ffffff33'}${i===1?on('col_sel'):''}"></span>`).join('')}</div></div><div style="${card}${on('col_outline')}">Navigate</div></div>`
-   +`<div style="display:flex;flex-direction:column;justify-content:space-around;align-items:center;width:40px;border-radius:9px;background:${c('col_nav')};color:#fff${on('col_nav')}"><span>\u2630</span><span>\u266a</span><span style="display:block;width:30px;text-align:center;border-radius:8px;background:${c('col_navsel')}${on('col_navsel')}">\u2302</span></div></div>`
+   +`<div style="display:flex;flex-direction:column;justify-content:space-around;align-items:center;width:40px;border-radius:9px;background:${c(NB)};color:${light(c(NB))?'#101318':'#fff'}${on(NB)}"><span>\u2630</span><span>\u266a</span><span style="display:block;width:30px;text-align:center;border-radius:8px;color:${light(c(NB+'sel'))?'#101318':'#fff'};background:${c(NB+'sel')}${on(NB+'sel')}">\u2302</span></div></div>`
    +`<div style="display:flex;justify-content:center;gap:44px;padding:6px;background:${c('col_bar')};color:${c('col_buttons')}${on('col_bar')}"><span style="padding:0 3px${on('col_buttons')}">\u2630</span><span>\u2302</span><span>\u2039</span></div></div>`}
 // colours you've mixed, kept on this phone and offered everywhere as Custom 1, 2, 3
 let MINE=[],SLOT=null;
@@ -384,13 +679,14 @@ function mixed(c,where){c=c.toLowerCase();                 // one number per mix
   keepMine();const r=$('#minebox');if(r)r.innerHTML=mineRow('data-cset')}
 const mineBtns=attr=>MINE.map((c,i)=>{const n=parseInt(c.slice(1),16),d=((n>>16&255)*299+(n>>8&255)*587+(n&255)*114)/1000>150;return `<button class="sw" ${attr}="${c}" style="background:${c};color:${d?'#000':'#fff'};font-weight:700" aria-label="Custom ${i+1}">${i+1}</button>`}).join('');
 const mineRow=attr=>!MINE.length?'':`<div class="note" style="margin:12px 2px 0">${MINE.length>=20?'Custom (full: clear them to save more)':'Custom'}</div><div class="sws mine" data-attr="${attr}">${mineBtns(attr)}</div>`;
-function colsHtml(m){const has=cget(CPART);
-  return `<div id="cparts">${CGROUPS.map(g=>`<span>${g[0]}</span><div>${g[1].map(x=>`<button class="${CPART===x[0]?'on':''}" data-cpart="${x[0]}" aria-pressed="${CPART===x[0]}" aria-label="${COLS.find(y=>y[0]===x[0])[1].replace(/"/g,'')}"><i class="dot" style="background:${cshown(m,x[0])}"></i>${x[1]}</button>`).join('')}</div>`).join('')}</div>`
+function colsHtml(m){if(/^col_nav/.test(CPART)&&!cur().sync.layout.navCompact)CPART=CPART.replace('nav','blade');else if(/^col_blade/.test(CPART)&&cur().sync.layout.navCompact)CPART=CPART.replace('blade','nav');       // whichever nav bar he has
+  const has=cget(CPART);
+  return `<div id="cparts">${CGROUPS.filter(g=>g[0]!==(cur().sync.layout.navCompact?'Blades, SYNC':'Nav bar, SYNC')).map(g=>`<span>${g[0]}</span><div>${g[1].map(x=>`<button class="${CPART===x[0]?'on':''}" data-cpart="${x[0]}" aria-pressed="${CPART===x[0]}" aria-label="${COLS.find(y=>y[0]===x[0])[1].replace(/"/g,'')}"><i class="dot" style="background:${cshown(m,x[0])}"></i>${x[1]}</button>`).join('')}</div>`).join('')}</div>`
   +`<div id="cprev" style="position:sticky;top:58px;z-index:4;margin:12px 0;background:var(--bg);padding:4px 0">${cpreview(m)}</div>`
   +(CPART==='main'?'<div class="note" style="margin:0 2px 8px">Lit buttons and accents, on the box and SYNC. Parts you\'ve coloured yourself keep their own.</div>':'')
   +`<div class="sws"><button class="${has?'':'on'}" data-cset="">${follows(CPART)}</button>${QUICK.map(c=>`<button class="sw ${has===c?'on':''}" data-cset="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}</div>`
   +(/sel$/.test(CPART)&&cshown(m,CPART).toLowerCase()!==styleCol().toLowerCase()?`<button class="go" data-cset="${styleCol()}" style="margin-top:10px"><b>Use the style's own colour</b><i class="dot" style="background:${styleCol()}"></i></button>`:'')
-  +(/^col_nav/.test(CPART)&&!cur().sync.layout.navCompact?'<div class="note" style="margin:10px 2px 0">The Blades shape can\'t take a colour yet. Every other shape can.</div>':'')
+  +(/^col_blade/.test(CPART)&&SEEN&&parseFloat(SEEN.sync)<7.5?'<div class="note" style="margin:10px 2px 0">SYNC shows this from version 7.5.</div>':'')
   +`<div id="minebox">${mineRow('data-cset')}</div>`
   +`<button class="go" data-mix="1" aria-expanded="${MIX}"><b>${MIX?'Close the colour wheel':'Mix my own'}</b><i class="dot" style="background:conic-gradient(red,#ff0,#0f0,#0ff,#00f,#f0f,red)"></i></button>`
   +(MIX?`<div class="mix"><div id="cwheel" role="application" aria-label="Colour wheel: drag to choose" style="position:relative;width:min(260px,80vw);aspect-ratio:1;border-radius:50%;touch-action:none;background:radial-gradient(closest-side,#fff,#fff0),conic-gradient(red,#ff0,#0f0,#0ff,#00f,#f0f,red)"><i id="cknob" style="position:absolute;width:24px;height:24px;margin:-12px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #000"></i></div><label class="note">Dark to light<input type="range" id="cval" min="0" max="100" style="background:linear-gradient(90deg,#000,#fff)"></label>${MINE.length?'':'<div class="note">What you mix is kept as 1, 2, 3 to use again.</div>'}</div>`:'')
@@ -411,7 +707,7 @@ const opts=(names,on,attr)=>`<div class="seg">${names.map((n,i)=>`<button class=
 function render(){
   const names=Object.keys(doc.profiles),p=cur(),f=p.fx,L=p.sync.layout,set=f.set==null?6:f.set,lay=f.lay==null?1:f.lay,m=p.box.more;
   const esc=n=>n.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
-  $('#prof').innerHTML=TAB===0?names.map(n=>TB(mini(doc.profiles[n]),esc(n),`data-prof="${esc(n)}"`,n===doc.active)).join(''):'';
+  $('#prof').innerHTML=TAB===0?names.map(n=>TB(mini(doc.profiles[n],true),esc(n),`data-prof="${esc(n)}"`,n===doc.active)).join(''):'';
   {const opt=v=>names.map(n=>`<option ${n===v?'selected':''}>${esc(n)}</option>`).join('');$('#autoday').innerHTML=opt(doc.auto.day);$('#autonight').innerHTML=opt(doc.auto.night);const ao=$('#autoon');ao.className='go line '+(doc.auto.on?'on':'');ao.setAttribute('aria-checked',!!doc.auto.on);$('#autopick').classList.toggle('hide',!doc.auto.on)}
   // look
   const acc=m?hexOf(m['L'+lay+'_acc']):'';
@@ -420,13 +716,14 @@ function render(){
    +GO('Put every colour back to the style\'s own','data-creset="1"','undo')+MORE('Ready-made bars'+(set===6?" and SYNC's red":''))
    +(ALL?H('Top and bottom bar')+`<div class="g4">${BARS.slice(0,6).map((b,i)=>TB(barThumb(i),b,`data-bar="${i}"`,p.navStyle===i)).join('')}</div>`
     +(set===6?H("SYNC's red")+opts(['Deep','Lighter'],p.sync.red|0,'data-red'):''):'');
-  $('#look').innerHTML=TAB!==1?'':H('Layout')+`<div class="g3">${LAYOUTS2.map((n,i)=>TB(mini(variant(p,q=>{q.fx.lay=i;if(i!==lay&&m&&m['L'+i+'_set']!=null)q.fx.set=m['L'+i+'_set']})),n,`data-hl="${i}"`,lay===i)).join('')}</div>`+H('Style')+`<div class="g4">${SETS.map((n,i)=>TB(mini(variant(p,q=>{q.fx.set=i})),n,`data-set="${i}"`,set===i)).join('')}</div>`
+  $('#look').innerHTML=TAB!==1?'':H('Layout')+`<div class="g3">${LAYOUTS2.map((n,i)=>TB(mini(variant(p,q=>{q.fx.lay=i;if(i!==lay&&m&&m['L'+i+'_set']!=null)q.fx.set=m['L'+i+'_set']}),true),n,`data-hl="${i}"`,lay===i)).join('')}</div>`+styleHtml(p)
    +(lay===2?'<div class="note" style="margin:22px 2px 0">Showroom puts the car on a stage, so it doesn\'t use a photo.</div>':photoHtml(p))
    +H('Effects')+opts(['None','Subtle','Lively'],lvl,'data-lvl')+GO('Fine tune the effects','data-go="4"');
   // nav bar
-  const sz=[64,74,92].indexOf(L.navWidth),shp=ids=>`<div class="g4">${ids.map(i=>TB(shapeThumb(i),i===99?'Blades':SHAPES[i],`data-shape="${i}"`,i===99?!L.navCompact:L.navCompact&&L.navShape===i)).join('')}</div>`,o=p.navOrder.split(','),hid=L.navHidden.split(',');
+  const sz=[64,74,92].indexOf(L.navWidth),shp=ids=>`<div class="g3">${ids.map(i=>TB(shapeThumb(i),i===99?'Blades':SHAPES[i],`data-shape="${i}"`,i===99?!L.navCompact:L.navCompact&&L.navShape===i)).join('')}</div>`,o=p.navOrder.split(','),hid=L.navHidden.split(',');
   colsWire();
-  $('#rail').innerHTML=H('Shape')+shp([3,0,4,5,1,2,6,7,8,9,10,99])+(L.navCompact?H('Size')+opts(['Slim','Medium','Wide'],sz,'data-size'):'')+H('Side')+opts(['Left','Right'],L.navLeft?0:1,'data-side')+H('While SYNC is showing')+opts(['Always there','Hides itself'],L.autoHideNav?1:0,'data-ah')+H('While the box is showing')+opts(['Always there','Just a tab','Never'],!L.railOverProjection?2:L.projPeek?1:0,'data-over')+GO('Nav bar colours','data-go="6" data-part="col_nav"')+MORE('Buttons and icons')
+  $('#rail').innerHTML=TAB!==2?'':H('Shape')+shp(DR.ORDER.concat([99]))+(SEEN&&parseFloat(SEEN.sync)<7.5&&L.navCompact&&DR.KINDS[L.navShape]?`<div class="note" style="margin:10px 2px 0">SYNC ${SEEN.sync} can't draw this one yet, so it shows Edges. SYNC 7.5 can.</div>`:'')
+   +GO(OLD?'Hide the older shapes':'Older shapes','data-old="1"',OLD?'less':'down')+(OLD?'<div style="height:10px"></div>'+shp([3,0,4,5,1,2,6,7,8,9,10]):'')+(L.navCompact&&!DR.KINDS[L.navShape]?H('Size')+opts(['Slim','Medium','Wide'],sz,'data-size'):'')+H('Side')+opts(['Left','Right'],L.navLeft?0:1,'data-side')+H('While SYNC is showing')+opts(['Always there','Hides itself'],L.autoHideNav?1:0,'data-ah')+H('While the box is showing')+opts(['Always there','Just a tab','Never'],!L.railOverProjection?2:L.projPeek?1:0,'data-over')+GO(L.navCompact?'Nav bar colours':'Blade colours',`data-go="6" data-part="${L.navCompact?'col_nav':'col_blade'}"`)+MORE('Buttons and icons')
    +(ALL?H('Buttons, top to bottom')+'<div class="note" style="margin:0 2px 4px">Home is always last.</div>'+o.map((k,i)=>`<div class="ord"><b>${modGlyph(k)}${MODS[k]||k}</b><button data-i="${i}" data-d="-1" aria-label="${MODS[k]} up" ${i?'':'disabled'}>${ico('up',20)}</button><button data-i="${i}" data-d="1" aria-label="${MODS[k]} down" ${i<o.length-1?'':'disabled'}>${ico('down',20)}</button>${k==='settings'?'<button class="tx on" disabled>Shown</button>':`<button class="tx ${hid.includes(k)?'':'on'}" data-hide="${k}">${hid.includes(k)?'Hidden':'Shown'}</button>`}</div>`).join('')
     +H('Icons')+'<div class="note" style="margin:0 2px 4px">The first one is Ford\'s own.</div>'+GMODS.map(k=>`<div class="ord"><b>${k==='home'?'Home':MODS[k]}</b>${[0,1,2,3].map(n=>`<button class="${gget(p,k)===n?'on':''}" data-gm="${k}" data-gn="${n}" aria-label="${k==='home'?'Home':MODS[k]} ${n?'icon '+n:'as Ford drew it'}">${`<span style="display:block;width:30px;height:30px;background:currentColor;-webkit-mask:url(${gurl(k,n)}) center/contain no-repeat;mask:url(${gurl(k,n)}) center/contain no-repeat"></span>`}</button>`).join('')}</div>`).join(''):'');
   // home, radio and top bar
@@ -460,7 +757,7 @@ function fxUI(){const f=cur().fx,sl=(k,lab)=>`<div class="sl"><label>${lab}</lab
  {const r=$('#sdim'),n=$('#sdimn');if(r){r.oninput=()=>{cur().sync.dim=+r.value;n.value=r.value;touch()};n.oninput=()=>{if(n.value==='')return;const v=Math.max(0,Math.min(100,+n.value));r.value=v;cur().sync.dim=v;touch()};n.onblur=()=>{n.value=r.value}}}
  document.querySelectorAll('[data-fx]').forEach(r=>{const n=r.nextElementSibling;r.oninput=()=>{f[r.dataset.fx]=+r.value;n.value=r.value;touch()};n.oninput=()=>{if(n.value==='')return;const v=Math.max(0,Math.min(100,+n.value));r.value=v;f[r.dataset.fx]=v;touch()};n.onblur=()=>{n.value=r.value}});
 }
-const SHAPES=['Pill','Rounded','Square','Flat','Tiles','No bar','Neon','Floating','Chamfer','Glass','Edges']
+const SHAPES=['Pill','Rounded','Square','Flat','Tiles','No bar','Neon','Floating','Chamfer','Glass','Edges'];for(const k in DR.KINDS)SHAPES[k]=DR.KINDS[k].name;
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!doc)return;const p=cur();
   if(t.dataset.sp){cur().sync.photo=+t.dataset.sp;touch();render();return}
   if(t.dataset.pdel){PDEL=!PDEL;render();return}
@@ -468,6 +765,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
     if(t.dataset.sown){p.sync.photo=3;p.sync.bgUrl=u}else{p.box.syncPhotos=false;p.box.bgUrl=u}touch();render();return}
   if(t.dataset.prof!==undefined){if(t.dataset.prof!==doc.active){doc.active=t.dataset.prof;touch();render()}return}
   if(t.dataset.more){ALL=!ALL;render();return}
+  if(t.dataset.old){OLD=!OLD;render();return}
   if(t.dataset.mix){MIX=!MIX;render();return}
     if(t.dataset.cpart){CPART=t.dataset.cpart;SLOT=null;render();$('#cprev').scrollIntoView({block:'start',behavior:'smooth'});return}
   if(t.dataset.forget){MINE=[];SLOT=null;keepMine();render();return}
@@ -475,7 +773,15 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
   if(t.dataset.creset){const m=p.box.more;if(confirm('Put every colour in '+doc.active+' back to the style\'s own?')){if(m)COLS.forEach(x=>cput(x[0],''));p.navStyle=0;touch();render()}return}
   if(t.dataset.go){if(t.dataset.part)CPART=t.dataset.part;openTab(+t.dataset.go);return}
   const L=p.sync.layout,lay=p.fx.lay==null?1:p.fx.lay,m=p.box.more,go=()=>{touch();render()};
-  if(t.dataset.set){p.fx.set=+t.dataset.set;return go()}
+  if(t.dataset.set){wear(p,plainStyle(+t.dataset.set));delete p.sty;return go()}
+  if(t.dataset.sted){STED=!STED;return render()}
+  if(t.id==='stnew'){saveStyle(prompt('Name this style','Smoked '+((doc.styles||[]).length+1)));return}
+  if(t.id==='stkeep'){const x=doc.styles.find(x=>x.n===p.sty);if(x)x.s=styleNow(p);return go()}
+  if(t.dataset.sty){const x=doc.styles[+t.dataset.sty];if(!STED){wear(p,x.s);p.sty=x.n;return go()}
+    const v=prompt('Type a new name for '+x.n+', or clear it to delete the style',x.n);if(v===null)return;const n=v.replace(BAD,'').replace(/[|]/g,'').trim().slice(0,24);
+    if(!n){if(!confirm('Delete '+x.n+'? Profiles using it keep their look.'))return;doc.styles.splice(+t.dataset.sty,1);if(!doc.styles.length)STED=false;return go()}
+    if(n!==x.n&&(SETS.includes(n)||doc.styles.some(y=>y.n===n))){alert('There\'s already a '+n);return}
+    for(const k in doc.profiles)if(doc.profiles[k].sty===x.n)doc.profiles[k].sty=n;x.n=n;return go()}
   if(t.dataset.hl){const n=+t.dataset.hl;if(m&&n!==lay){m['L'+lay+'_set']=p.fx.set;const b=m['L'+n+'_set'];if(b!=null)p.fx.set=b}p.fx.lay=n;return go()}       // each layout remembers its style, as on the box
   if(t.dataset.red){p.sync.red=+t.dataset.red;return go()}
   if(t.dataset.lvl){const l=LEVELS[+t.dataset.lvl];Object.assign(p.fx,{glow:l[0],shine:l[1],anim:l[2],pulse:+t.dataset.lvl===2,cycle:false,press:+t.dataset.lvl>0});return go()}
@@ -536,7 +842,7 @@ kept('diTry','0');if('serviceWorker' in navigator)navigator.serviceWorker.regist
 
 // menu: six tiles, the same idea and the same order as the box and SYNC
 const PAGES=[['prof','Profiles'],['theme','Look'],['rail','Nav bar'],['home','Radio & top bar'],['sliders','Fine tune the effects'],['undo','Undo & copies'],['colours','Colours']];
-function saysNow(i){const p=cur(),L=p.sync.layout,F=p.fx,l=LEVELS.findIndex(x=>F.glow===x[0]&&F.shine===x[1]&&F.anim===x[2]);return[doc.active+(doc.auto.on?', changes after dark':''),LAYOUTS2[F.lay==null?1:F.lay]+', '+SETS[F.set==null?6:F.set],(!L.navCompact?'Blades':SHAPES[L.navShape])+', '+(L.navLeft?'left':'right'),'Starts on '+['the last one','DAB','FM','AM','Bluetooth'][L.startSource|0],l===0?'No effects':l<0?'Your own mix':['','Subtle','Lively'][l]+' effects',UNDO.length?UNDO.length+' to undo':'Nothing to undo',(n=>n?n+' of your own':'All the style\'s own')(COLS.filter(x=>cget(x[0])).length)][i]}
+function saysNow(i){const p=cur(),L=p.sync.layout,F=p.fx,l=LEVELS.findIndex(x=>F.glow===x[0]&&F.shine===x[1]&&F.anim===x[2]);return[doc.active+(doc.auto.on?', changes after dark':''),LAYOUTS2[F.lay==null?1:F.lay]+', '+((styleIs(p)||{}).n||SETS[F.set==null?6:F.set]+(isPlain(p)?'':', changed')),(!L.navCompact?'Blades':SHAPES[L.navShape])+', '+(L.navLeft?'left':'right'),'Starts on '+['the last one','DAB','FM','AM','Bluetooth'][L.startSource|0],l===0?'No effects':l<0?'Your own mix':['','Subtle','Lively'][l]+' effects',UNDO.length?UNDO.length+' to undo':'Nothing to undo',(n=>n?n+' of your own':'All the style\'s own')(COLS.filter(x=>cget(x[0])).length)][i]}
 let FROM=null;                               // the page a shortcut was pressed on: Back returns there first
 var openTab;(function(){
  const cards=[...document.querySelectorAll('.card')],first=cards[0];
@@ -544,7 +850,7 @@ var openTab;(function(){
  const b=document.createElement('div');b.id='ghead';b.innerHTML=`<button class="ib" id="gback" aria-label="Back">${ico('back',24)}</button><b></b>`;
  first.before(t,b);$('#undo2').innerHTML=ico('undo',20)+'Undo';
  window.drawTiles=()=>{t.innerHTML=[0,1,6,2,3,5].map(i=>{const g=PAGES[i];return `<button data-tile="${i}">${ico(g[0],34)}<div><b>${g[1]}</b><span class="note">${saysNow(i).replace(/&/g,'&amp;').replace(/</g,'&lt;')}</span></div></button>`}).join('')+`<div class="note" id="ver" style="grid-column:1/-1;text-align:center;opacity:.8;white-space:normal">${running()}</div>`};
- openTab=function(g,back){FROM=g!==null&&TAB!==null&&FROM!==g&&g!==TAB?TAB:null;if(!back){if(g!==null&&TAB===null)history.pushState({p:1},'');else if(g===null&&TAB!==null&&history.state&&history.state.p){history.back();return}}TAB=g;ALL=false;PICK=false;cards.forEach(c=>c.classList.toggle('hide',+c.dataset.g!==g));t.classList.toggle('hide',g!==null);b.classList.toggle('hide',g===null);if(g!==null)b.lastChild.textContent=PAGES[g][1];try{sessionStorage.setItem('diG',g===null?'':g)}catch(e){}if(doc)render();window.scrollTo(0,0)};
+ openTab=function(g,back){FROM=g!==null&&TAB!==null&&FROM!==g&&g!==TAB?TAB:null;if(!back){if(g!==null&&TAB===null)history.pushState({p:1},'');else if(g===null&&TAB!==null&&history.state&&history.state.p){history.back();return}}TAB=g;ALL=OLD=STED=PDEL=false;PICK=false;cards.forEach(c=>c.classList.toggle('hide',+c.dataset.g!==g));t.classList.toggle('hide',g!==null);b.classList.toggle('hide',g===null);if(g!==null)b.lastChild.textContent=PAGES[g][1];try{sessionStorage.setItem('diG',g===null?'':g)}catch(e){}if(doc)render();window.scrollTo(0,0)};
  t.onclick=e=>{const x=e.target.closest('[data-tile]');if(x)openTab(+x.dataset.tile)};$('#gback').onclick=()=>FROM!==null?openTab(FROM):openTab(null);
  let st=null;try{const v=sessionStorage.getItem('diG');if(v!==null&&v!=='')st=+v}catch(e){}openTab(st);
  addEventListener('popstate',()=>{const f=$('#fit');if(f){f.remove();history.pushState({p:1},'');return}if(TAB===null)return;if(FROM!==null){const f=FROM;history.pushState({p:1},'');openTab(f)}else openTab(null,true)});       // the phone's Back button goes back to the tiles, not out of the app

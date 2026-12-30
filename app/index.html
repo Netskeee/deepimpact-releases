@@ -145,8 +145,11 @@ function undoBtn(){$('#undo2').classList.toggle('hide',!UNDO.length)}
 // Changes are tried out here first: nothing reaches the car until Save is pressed.
 let draft=false,saved=null;
 function bar(){$('#savesay').textContent=draft?'Not saved to the car yet':'No changes to save';$('#discard').disabled=$('#savebtn').disabled=!draft;$('#savebtn').classList.toggle('on',draft)}
-function keepDraft(){try{if(draft)localStorage.setItem('diDraft',JSON.stringify({doc,saved}));else localStorage.removeItem('diDraft')}catch(e){}}
-function touch(){snap();undoBtn();draft=true;keepDraft();bar();preview()}
+let KT=null;const later=()=>{clearTimeout(KT);KT=setTimeout(keepDraft,250)};
+function keepDraft(){clearTimeout(KT);KT=null;try{if(draft)localStorage.setItem('diDraft',JSON.stringify({doc,saved}));else localStorage.removeItem('diDraft')}catch(e){}}
+function touch(){snap();undoBtn();draft=true;later();bar();preview()}
+addEventListener('pagehide',()=>{if(KT)keepDraft()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&KT)keepDraft()});
+function perFrame(f){let e=null;return x=>{const w=e;e=x;if(!w)requestAnimationFrame(()=>{const y=e;e=null;f(y)})}}
 async function saveNow(){if(!draft)return;const was=saved?JSON.parse(saved).updated:0;let theirs=0;
   try{const r=await api('GET');if(r.s===200)theirs=r.j.updated||0}catch(e){}
   if(theirs>was&&!confirm('The car has changed something since you started. Save yours over it?'))return;
@@ -286,7 +289,7 @@ function wire(){const w=$('#wheel');if(!w)return;const p=cur(),m=p.box.more,key=
   const show=()=>{const a=h*Math.PI/180,c=hsv2hex(h,s,v),k=$('#knob');k.style.left=50+Math.sin(a)*s*50+'%';k.style.top=50-Math.cos(a)*s*50+'%';k.style.background=c;$('#wdim').style.opacity=1-v;$('#whex').textContent=c.toUpperCase();$('[data-mix] .dot').style.background=c};
   const set=()=>{m[key]=intOf(hsv2hex(h,s,v));mixed(hsv2hex(h,s,v),doc.active+':'+key);document.querySelectorAll('[data-acc]').forEach(b=>b.classList.remove('on'));show();touch()};
   const at=e=>{const r=w.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;h=(Math.atan2(x,-y)*180/Math.PI+360)%360;s=Math.min(1,Math.hypot(x,y)/(r.width/2));set()};
-  w.onpointerdown=e=>{w.setPointerCapture(e.pointerId);at(e)};w.onpointermove=e=>{if(w.hasPointerCapture(e.pointerId))at(e)};
+  const mv=perFrame(at);w.onpointerdown=e=>{w.setPointerCapture(e.pointerId);at(e)};w.onpointermove=e=>{if(w.hasPointerCapture(e.pointerId))mv(e)};
   const sl=$('#wval');sl.value=Math.round(v*100);sl.oninput=()=>{v=sl.value/100;set()};show()}
 let TAB=null,ALL=false;
 // ---- a colour for each part of the box, the same nine and the same names as Colours on the box. 0 or missing = the theme's.
@@ -310,7 +313,7 @@ function mixed(c,where){c=c.toLowerCase();                 // one number per mix
   if(SLOT&&SLOT.where===where&&SLOT.i<MINE.length)MINE[SLOT.i]=c;else{let i=MINE.indexOf(c);if(i<0){if(MINE.length>=20)return;i=MINE.push(c)-1;SLOT={where,i}}else return}
   keepMine();const r=document.querySelectorAll('.mine');r.forEach(x=>x.innerHTML=mineBtns(x.dataset.attr))}
 const mineBtns=attr=>MINE.map((c,i)=>{const n=parseInt(c.slice(1),16),d=((n>>16&255)*299+(n>>8&255)*587+(n&255)*114)/1000>150;return `<button class="sw" ${attr}="${c}" style="background:${c};color:${d?'#000':'#fff'};font-weight:700" aria-label="Custom ${i+1}">${i+1}</button>`}).join('');
-const mineRow=attr=>`<div class="note" style="margin:12px 2px 0">${MINE.length?'Custom':'Colours you mix are saved here as 1, 2, 3'}</div><div class="sws mine" data-attr="${attr}">${mineBtns(attr)}</div>`;
+const mineRow=attr=>`<div class="note" style="margin:12px 2px 0">${MINE.length>=20?'Custom (full: clear them to save more)':MINE.length?'Custom':'Colours you mix are saved here as 1, 2, 3'}</div><div class="sws mine" data-attr="${attr}">${mineBtns(attr)}</div>`;
 function colsHtml(m){return `<div class="g3" style="grid-template-columns:1fr 1fr">${COLS.map(x=>`<button class="go ${CPART===x[0]?'on':''}" data-cpart="${x[0]}" style="min-height:54px"><b style="font-size:14px">${x[1]}</b><i class="dot" style="background:${cshown(m,x[0])}"></i></button>`).join('')}</div>`
   +`<div id="cprev" style="position:sticky;top:58px;z-index:4;margin:12px 0;background:var(--bg);padding:4px 0">${cpreview(m)}</div>`
   +`<div class="sws"><button class="${m[CPART]?'':'on'}" data-cset="">Use theme</button>${QUICK.map(c=>`<button class="sw" data-cset="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}</div>`+mineRow('data-cset')+(MINE.length?'<button class="go" data-forget="1" style="margin-top:10px"><b>Clear my custom colours</b></button>':'')
@@ -322,7 +325,7 @@ function colsWire(){const w=$('#cwheel');if(!w)return;const m=cur().box.more,p0=
   const knob=()=>{const a=h*Math.PI/180,k=$('#cknob');k.style.left=50+Math.sin(a)*s*50+'%';k.style.top=50-Math.cos(a)*s*50+'%';k.style.background=hsv2hex(h,s,v)};
   const put=()=>{const c=hsv2hex(h,s,v);m[CPART]=intOf(c);mixed(c,p0+CPART);if(CPART==='col_top')topBar(m);knob();$('#cprev').innerHTML=cpreview(m);const d=$(`[data-cpart="${CPART}"] .dot`);if(d)d.style.background=c;touch()};
   const at=e=>{const r=w.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;h=(Math.atan2(x,-y)*180/Math.PI+360)%360;s=Math.min(1,Math.hypot(x,y)/(r.width/2));if(v<.25)v=1;$('#cval').value=Math.round(v*100);put()};
-  w.onpointerdown=e=>{w.setPointerCapture(e.pointerId);at(e)};w.onpointermove=e=>{if(w.hasPointerCapture(e.pointerId))at(e)};
+  const mv=perFrame(at);w.onpointerdown=e=>{w.setPointerCapture(e.pointerId);at(e)};w.onpointermove=e=>{if(w.hasPointerCapture(e.pointerId))mv(e)};
   const sl=$('#cval');sl.value=Math.round(v*100);sl.oninput=()=>{v=sl.value/100;put()};knob()}
                     // open page, and whether its "More" is open
 const opts=(names,on,attr)=>`<div class="seg">${names.map((n,i)=>`<button class="${on===i?'on':''}" ${attr}="${i}">${n}</button>`).join('')}</div>`,H=t=>`<h2>${t}</h2>`,GO=(t,a,ic)=>`<button class="go" ${a} style="margin-top:18px"><b>${t}</b>${ico(ic||'more',20)}</button>`,MORE=t=>GO(ALL?'Less':t,'data-more="1"',ALL?'less':'down'),TOG=(t,on,a)=>`<button class="go line ${on?'on':''}" ${a} role="switch" aria-checked="${!!on}"><b>${t}</b><i></i></button>`;

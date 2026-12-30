@@ -284,7 +284,7 @@ function mixer(acc){const mine=acc&&!BRIGHT.includes(acc);
 function wire(){const w=$('#wheel');if(!w)return;const p=cur(),m=p.box.more,key='L'+(p.fx.lay==null?1:p.fx.lay)+'_acc';
   let [h,s,v]=hex2hsv(hexOf(m[key])||skin(p).acc);v=Math.max(.35,v);
   const show=()=>{const a=h*Math.PI/180,c=hsv2hex(h,s,v),k=$('#knob');k.style.left=50+Math.sin(a)*s*50+'%';k.style.top=50-Math.cos(a)*s*50+'%';k.style.background=c;$('#wdim').style.opacity=1-v;$('#whex').textContent=c.toUpperCase();$('[data-mix] .dot').style.background=c};
-  const set=()=>{m[key]=intOf(hsv2hex(h,s,v));document.querySelectorAll('[data-acc]').forEach(b=>b.classList.remove('on'));show();touch()};
+  const set=()=>{m[key]=intOf(hsv2hex(h,s,v));mixed(hsv2hex(h,s,v),doc.active+':'+key);document.querySelectorAll('[data-acc]').forEach(b=>b.classList.remove('on'));show();touch()};
   const at=e=>{const r=w.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;h=(Math.atan2(x,-y)*180/Math.PI+360)%360;s=Math.min(1,Math.hypot(x,y)/(r.width/2));set()};
   w.onpointerdown=e=>{w.setPointerCapture(e.pointerId);at(e)};w.onpointermove=e=>{if(w.hasPointerCapture(e.pointerId))at(e)};
   const sl=$('#wval');sl.value=Math.round(v*100);sl.oninput=()=>{v=sl.value/100;set()};show()}
@@ -294,20 +294,33 @@ const COLS=[['col_widget','Widgets: background'],['col_sel','Widgets: selected']
 const QUICK=['#1a1d24','#000000','#0b1c3a','#3c424c','#e8001d','#2f8fff','#2fe06a','#ffffff'];
 let CPART='col_widget';
 function cshown(m,k){return hexOf(m[k])||{col_widget:'#1a1d24',col_sel:skin(cur()).acc,col_outline:'#4a505c',col_bar:'#11141a',col_buttons:'#ffffff',col_top:'#11141a',col_icons:'#ffffff',col_nav:'#11141a',col_navsel:skin(cur()).acc}[k]}
-function cpreview(m){const c=k=>cshown(m,k),light=h=>{const n=parseInt(h.slice(1),16);return((n>>16&255)*299+(n>>8&255)*587+(n&255)*114)/1000>165},ink=light(c('col_widget'))?'#101318':'#fff',card=`background:${c('col_widget')};border:2px solid ${c('col_outline')};border-radius:10px;padding:8px;color:${ink}`;
-  return `<div style="background:#05070b;border-radius:12px;overflow:hidden"><div style="display:flex;justify-content:space-between;padding:6px 10px;background:${c('col_top')};color:${c('col_icons')}"><span>07:12</span><span>\u25cf \u25cf 6\u00b0</span></div>`
-   +`<div style="display:grid;gap:8px;padding:10px"><div style="${card}">Now playing<div style="display:flex;gap:8px;margin-top:8px">${[0,1,2].map(i=>`<span style="width:44px;height:22px;border-radius:7px;background:${i===1?c('col_sel'):'#ffffff33'}"></span>`).join('')}</div></div><div style="${card}">Navigate</div></div>`
-   +`<div style="display:flex;justify-content:center;gap:44px;padding:6px;background:${c('col_bar')};color:${c('col_buttons')}"><span>\u2630</span><span>\u2302</span><span>\u2039</span></div></div>`}
-function colsHtml(m){return `<div id="cprev" style="position:sticky;top:58px;z-index:4;margin:12px 0;background:var(--bg);padding:4px 0">${cpreview(m)}</div>`
-  +COLS.map(x=>`<button class="go ${CPART===x[0]?'on':''}" data-cpart="${x[0]}"><b>${x[1]}</b><i class="dot" style="background:${cshown(m,x[0])}"></i></button>`).join('')
-  +`<div class="sws"><button class="${m[CPART]?'':'on'}" data-cset="">Use theme</button>${QUICK.map(c=>`<button class="sw" data-cset="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}</div>`
+// the picture: every part that can be coloured, with the one being changed ringed
+function cpreview(m){const c=k=>cshown(m,k),light=h=>{const n=parseInt(h.slice(1),16);return((n>>16&255)*299+(n>>8&255)*587+(n&255)*114)/1000>165},ink=light(c('col_widget'))?'#101318':'#fff',
+  on=k=>CPART===k?';outline:3px dashed #ffd400;outline-offset:1px;position:relative;z-index:1':'',card=`background:${c('col_widget')};border:3px solid ${c('col_outline')};border-radius:10px;padding:8px;color:${ink}`;
+  return `<div class="note" style="margin:0 2px 6px">Changing: <b>${COLS.find(x=>x[0]===CPART)[1]}</b></div><div style="background:#05070b;border-radius:12px;overflow:hidden;padding:4px">`
+   +`<div style="display:flex;justify-content:space-between;padding:6px 10px;background:${c('col_top')};color:${c('col_icons')}${on('col_top')}"><span style="padding:0 3px${on('col_icons')}">07:12</span><span>\u25cf \u25cf 6\u00b0</span></div>`
+   +`<div style="display:flex;gap:8px;padding:8px"><div style="flex:1;display:grid;gap:8px"><div style="${card}${on('col_widget')}">Now playing<div style="display:flex;gap:8px;margin-top:8px">${[0,1,2].map(i=>`<span style="width:44px;height:22px;border-radius:7px;background:${i===1?c('col_sel'):'#ffffff33'}${i===1?on('col_sel'):''}"></span>`).join('')}</div></div><div style="${card}${on('col_outline')}">Navigate</div></div>`
+   +`<div style="display:flex;flex-direction:column;justify-content:space-around;align-items:center;width:40px;border-radius:9px;background:${c('col_nav')};color:#fff${on('col_nav')}"><span>\u2630</span><span>\u266a</span><span style="display:block;width:30px;text-align:center;border-radius:8px;background:${c('col_navsel')}${on('col_navsel')}">\u2302</span></div></div>`
+   +`<div style="display:flex;justify-content:center;gap:44px;padding:6px;background:${c('col_bar')};color:${c('col_buttons')}${on('col_bar')}"><span style="padding:0 3px${on('col_buttons')}">\u2630</span><span>\u2302</span><span>\u2039</span></div></div>`}
+// colours you've mixed, kept on this phone and offered everywhere as Custom 1, 2, 3
+let MINE=[],SLOT=null;
+try{MINE=(JSON.parse(localStorage.getItem('diMine')||'[]')||[]).filter(c=>/^#[0-9a-f]{6}$/.test(c))}catch(e){}
+function keepMine(){try{localStorage.setItem('diMine',JSON.stringify(MINE))}catch(e){}}
+function mixed(c,where){c=c.toLowerCase();                 // one number per mix: more nudging in the same place updates it
+  if(SLOT&&SLOT.where===where&&SLOT.i<MINE.length)MINE[SLOT.i]=c;else{let i=MINE.indexOf(c);if(i<0){if(MINE.length>=20)return;i=MINE.push(c)-1;SLOT={where,i}}else return}
+  keepMine();const r=document.querySelectorAll('.mine');r.forEach(x=>x.innerHTML=mineBtns(x.dataset.attr))}
+const mineBtns=attr=>MINE.map((c,i)=>{const n=parseInt(c.slice(1),16),d=((n>>16&255)*299+(n>>8&255)*587+(n&255)*114)/1000>150;return `<button class="sw" ${attr}="${c}" style="background:${c};color:${d?'#000':'#fff'};font-weight:700" aria-label="Custom ${i+1}">${i+1}</button>`}).join('');
+const mineRow=attr=>`<div class="note" style="margin:12px 2px 0">${MINE.length?'Custom':'Colours you mix are saved here as 1, 2, 3'}</div><div class="sws mine" data-attr="${attr}">${mineBtns(attr)}</div>`;
+function colsHtml(m){return `<div class="g3" style="grid-template-columns:1fr 1fr">${COLS.map(x=>`<button class="go ${CPART===x[0]?'on':''}" data-cpart="${x[0]}" style="min-height:54px"><b style="font-size:14px">${x[1]}</b><i class="dot" style="background:${cshown(m,x[0])}"></i></button>`).join('')}</div>`
+  +`<div id="cprev" style="position:sticky;top:58px;z-index:4;margin:12px 0;background:var(--bg);padding:4px 0">${cpreview(m)}</div>`
+  +`<div class="sws"><button class="${m[CPART]?'':'on'}" data-cset="">Use theme</button>${QUICK.map(c=>`<button class="sw" data-cset="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}</div>`+mineRow('data-cset')+(MINE.length?'<button class="go" data-forget="1" style="margin-top:10px"><b>Clear my custom colours</b></button>':'')
   +`<div class="mix"><div id="cwheel" role="application" aria-label="Colour wheel: drag to choose" style="position:relative;width:min(260px,80vw);aspect-ratio:1;margin:12px auto;border-radius:50%;touch-action:none;background:radial-gradient(closest-side,#fff,#fff0),conic-gradient(red,#ff0,#0f0,#0ff,#00f,#f0f,red)"><i id="cknob" style="position:absolute;width:24px;height:24px;margin:-12px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #000"></i></div><label class="note">Dark to light<input type="range" id="cval" min="0" max="100"></label></div>`
   +GO('Reset all colours','data-creset="1"','more')}
 function topBar(m){const p=cur();if(m.col_top==null||m.col_top===0){if(p.navStyle===6)p.navStyle=0;return}
   const c=hexOf(m.col_top),[h,sv,v]=hex2hsv(c),l=v*(1-sv/2),sl=l>0&&l<1?(v-l)/Math.min(l,1-l):0;p.sync.bar=[Math.round(h)%360,Math.round(sl*100),Math.round(l*100),p.sync.bar&&p.sync.bar[3]!=null?p.sync.bar[3]:92];p.navStyle=6}
-function colsWire(){const w=$('#cwheel');if(!w)return;const m=cur().box.more;let [h,s,v]=hex2hsv(cshown(m,CPART));
+function colsWire(){const w=$('#cwheel');if(!w)return;const m=cur().box.more,p0=doc.active+':';let [h,s,v]=hex2hsv(cshown(m,CPART));
   const knob=()=>{const a=h*Math.PI/180,k=$('#cknob');k.style.left=50+Math.sin(a)*s*50+'%';k.style.top=50-Math.cos(a)*s*50+'%';k.style.background=hsv2hex(h,s,v)};
-  const put=()=>{const c=hsv2hex(h,s,v);m[CPART]=intOf(c);if(CPART==='col_top')topBar(m);knob();$('#cprev').innerHTML=cpreview(m);const d=$(`[data-cpart="${CPART}"] .dot`);if(d)d.style.background=c;touch()};
+  const put=()=>{const c=hsv2hex(h,s,v);m[CPART]=intOf(c);mixed(c,p0+CPART);if(CPART==='col_top')topBar(m);knob();$('#cprev').innerHTML=cpreview(m);const d=$(`[data-cpart="${CPART}"] .dot`);if(d)d.style.background=c;touch()};
   const at=e=>{const r=w.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;h=(Math.atan2(x,-y)*180/Math.PI+360)%360;s=Math.min(1,Math.hypot(x,y)/(r.width/2));if(v<.25)v=1;$('#cval').value=Math.round(v*100);put()};
   w.onpointerdown=e=>{w.setPointerCapture(e.pointerId);at(e)};w.onpointermove=e=>{if(w.hasPointerCapture(e.pointerId))at(e)};
   const sl=$('#cval');sl.value=Math.round(v*100);sl.oninput=()=>{v=sl.value/100;put()};knob()}
@@ -322,7 +335,7 @@ function render(){
   const acc=m?hexOf(m['L'+lay+'_acc']):'';
   const lvl=LEVELS.findIndex(l=>f.glow===l[0]&&f.shine===l[1]&&f.anim===l[2]);
   $('#colours').innerHTML=TAB!==6?'':(m?H('Each part')+colsHtml(m):'')
-   +(set&&m?H('Highlight on the box')+`<div class="sws"><button class="${acc?'':'on'}" data-acc="">Style's own</button>${BRIGHT.map((c,i)=>`<button class="sw ${acc===c?'on':''}" data-acc="${c}" style="background:${c}" aria-label="${['Deep red','Lighter red','Orange','Amber','Green','Teal','Blue','Purple','Pink','White'][i]}"></button>`).join('')}</div>`+mixer(acc):'')
+   +(set&&m?H('Highlight on the box')+`<div class="sws"><button class="${acc?'':'on'}" data-acc="">Style's own</button>${BRIGHT.map((c,i)=>`<button class="sw ${acc===c?'on':''}" data-acc="${c}" style="background:${c}" aria-label="${['Deep red','Lighter red','Orange','Amber','Green','Teal','Blue','Purple','Pink','White'][i]}"></button>`).join('')}</div>`+mineRow('data-acc')+mixer(acc):'')
    +H('Top bar style')+`<div class="g4">${BARS.map((b,i)=>TB(barThumb(i),b,`data-bar="${i}"`,p.navStyle===i)).join('')}</div>`
    +(set===6?H("SYNC's red")+opts(['Deep','Lighter'],p.sync.red|0,'data-red'):'');
   $('#look').innerHTML=TAB!==1?'':H('Layout')+`<div class="g3">${LAYOUTS2.map((n,i)=>TB(mini(variant(p,q=>{q.fx.lay=i;if(i!==lay&&m&&m['L'+i+'_set']!=null)q.fx.set=m['L'+i+'_set']})),n,`data-hl="${i}"`,lay===i)).join('')}</div>`+H('Style')+`<div class="g4">${SETS.map((n,i)=>TB(mini(variant(p,q=>{q.fx.set=i})),n,`data-set="${i}"`,set===i)).join('')}</div>`
@@ -373,8 +386,8 @@ function fxUI(){const f=cur().fx,sl=(k,lab)=>`<div class="sl"><label>${lab}</lab
  $('#fxsl').innerHTML=H('Moving light')+`<div class="g4">${['Off','Aurora','Pulse','Stars'].map((n,i)=>TB(animThumb(i),n,`data-anim="${i}"`,f.anim===i)).join('')}</div>`+H('Effects')+sl('glow','Glow')+sl('shine','Shine')+sl('speed','Speed')+sl('round','Rounder')+(f.lay===2?'':sl('blur','Blur photo')+sl('dim','Darker photo'))+TOG('Glow breathes',f.pulse,'data-tg="pulse"')+TOG('Glow changes colour (box)',f.cycle,'data-tg="cycle"')
  +((f.set|0)===0?H('Cards')+`<div class="g4">${['Glass','Solid','Outline','Flat'].map((n,i)=>TB(cardThumb(i),n,`data-cs="${i}"`,(f.style|0)===i)).join('')}</div>`:'');
  document.querySelectorAll('[data-fx]').forEach(r=>{const n=r.nextElementSibling;r.oninput=()=>{f[r.dataset.fx]=+r.value;n.value=r.value;touch()};n.oninput=()=>{if(n.value==='')return;const v=Math.max(0,Math.min(100,+n.value));r.value=v;f[r.dataset.fx]=v;touch()};n.onblur=()=>{n.value=r.value}});
- $('#glowpick').innerHTML=H('Glow colour')+`<div class="pick"><input type="color" id="hicol" aria-label="Glow colour" value="${f.hi||skin(cur()).acc}"><button class="${f.hi?'':'on'}" data-hi="0">Glow the same as the accent</button></div>`;
- const hc=$('#hicol');hc.oninput=()=>{f.hi=hc.value.toUpperCase();touch()}}
+ $('#glowpick').innerHTML=H('Glow colour')+mineRow('data-hi')+`<div class="pick"><input type="color" id="hicol" aria-label="Glow colour" value="${f.hi||skin(cur()).acc}"><button class="${f.hi?'':'on'}" data-hi="0">Glow the same as the accent</button></div>`;
+ const hc=$('#hicol');hc.oninput=()=>{f.hi=hc.value.toUpperCase();mixed(hc.value,doc.active+':glow');touch()}}
 const SHAPES=['Pill','Rounded','Square','Flat','Tiles','None','Neon','Floating','Chamfer','Glass','Edges']
 function shrink(file){return new Promise((ok,no)=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=800;c.height=480;const g=c.getContext('2d');const r=Math.max(800/im.width,480/im.height),w=im.width*r,h=im.height*r;g.drawImage(im,(800-w)/2,(480-h)/2,w,h);ok(c.toDataURL('image/jpeg',0.85).split(',')[1])};im.onerror=no;im.src=URL.createObjectURL(file)})}
 async function upBg(file){$('#bgst').textContent='Uploading...';try{const d=await shrink(file);const r=await kfetch('/api/bg',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({data:d})});const j=await r.json();if(!j.url)throw 0;const b=cur().box;b.bgUrl=j.url;b.syncPhotos=false;touch();render();$('#bgst').textContent='Done: the box picks it up within 30 seconds'}catch(e){$('#bgst').textContent='Upload failed'}}
@@ -383,8 +396,9 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
   if(t.dataset.prof!==undefined){if(t.dataset.prof!==doc.active){doc.active=t.dataset.prof;touch();render()}return}
   if(t.dataset.more){ALL=!ALL;render();return}
   if(t.dataset.mix){MIX=!MIX;render();return}
-    if(t.dataset.cpart){CPART=t.dataset.cpart;render();return}
-  if(t.dataset.cset!==undefined){const m=p.box.more;if(m){if(t.dataset.cset)m[CPART]=intOf(t.dataset.cset);else delete m[CPART];if(CPART==='col_top')topBar(m);touch();render()}return}
+    if(t.dataset.cpart){CPART=t.dataset.cpart;SLOT=null;render();$('#cprev').scrollIntoView({block:'start',behavior:'smooth'});return}
+  if(t.dataset.forget){MINE=[];SLOT=null;keepMine();render();return}
+  if(t.dataset.cset!==undefined){SLOT=null;const m=p.box.more;if(m){if(t.dataset.cset)m[CPART]=intOf(t.dataset.cset);else delete m[CPART];if(CPART==='col_top')topBar(m);touch();render()}return}
   if(t.dataset.creset){const m=p.box.more;if(m){COLS.forEach(x=>delete m[x[0]]);topBar(m);touch();render()}return}
   if(t.dataset.go){openTab(+t.dataset.go);return}
   const L=p.sync.layout,lay=p.fx.lay==null?1:p.fx.lay,m=p.box.more,go=()=>{touch();render()};
@@ -412,7 +426,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
   if(t.id==='exp'){const b=new Blob([JSON.stringify(doc,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='deep-impact-profiles.json';a.click();$('#rsst').textContent='Saved to your downloads';return}
   if(t.id==='imp'){$('#impf').click();return}
   if(t.dataset.anim){p.fx.anim=+t.dataset.anim;touch();render();return}
-  if(t.dataset.hi){p.fx.hi='';touch();render();return}
+  if(t.dataset.hi){p.fx.hi=t.dataset.hi==='0'?'':t.dataset.hi.toUpperCase();SLOT=null;touch();render();return}
   if(t.dataset.lay){const l=p.sync.layout;l[t.dataset.lay]=!l[t.dataset.lay];touch();render();return}
   if(t.dataset.top){p.sync.layout.topBarMode=+t.dataset.top;touch();render();return}
   if(t.dataset.hide){const l=p.sync.layout,h=l.navHidden.split(',').filter(x=>x);const i=h.indexOf(t.dataset.hide);if(i<0)h.push(t.dataset.hide);else h.splice(i,1);l.navHidden=h.join(',');touch();render();return}

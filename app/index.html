@@ -432,7 +432,7 @@ function mark(x, k, w, h, n, bar, lit, name) {
     }
 }
 /*DIRails end*/
-return{KINDS,ORDER,base,mark,spot,litSpot,markSpot,dim,dark,rgb}})();
+return{KINDS,ORDER,base,mark,spot,litSpot,markSpot,dim,dark,rgb,css,up,down,mix,grad,ball,box,dot,hexa,line,noise}})();
 const RPIC=new Map();
 /** A drawn nav bar as a picture, 440 high: kept, because the same one is wanted all over the page. */
 function railPic(k,n,li,left,B,A,who){const key=[k,n,li,left,B,A,who].join();let u=RPIC.get(key);if(u)return u;
@@ -440,6 +440,46 @@ function railPic(k,n,li,left,B,A,who){const key=[k,n,li,left,B,A,who].join();let
  x.save();DR.base(x,k,w,440,n,B,A,who);x.restore();
  if(li>=0){const q=DR.markSpot(k,li,n,w,440);x.translate(q.x,q.y);x.rotate(q.a);DR.mark(x,k,w,440,n,B,A,who[li])}
  u=c.toDataURL();if(RPIC.size>90)RPIC.clear();RPIC.set(key,u);return u}
+/** The box's bottom bar out of the same stuff as the nav bar: Trim.java's drawing over again, 800 by 39. btn '' = the signs pick black or white themselves. */
+function barPic(k,bar,acc,btn,li,left){const key=['bar',k,bar,acc,btn,li,left].join();let u=RPIC.get(key);if(u)return u;
+ const {css,up,down,mix,grad,ball,box,dot,hexa,line,noise}=DR,W=[255,255,255],K=[0,0,0],w=800,h=39,m=19.5,z=1.5,r=noise(7),at=[316,386,455,684,742].map(a=>a+(left?28:0)),
+  c=document.createElement('canvas');c.width=w*z;c.height=h*z;const x=c.getContext('2d');x.scale(z,z);
+ const sheet=(a,b,y=0,H=h)=>{x.fillStyle=grad(x,0,y,0,y+H,a.flatMap((q,i)=>[i/(a.length-1),b?css(q,b[i]):css(q)]));x.fillRect(0,y,w,H)},
+  metal=(X,Y,R,f)=>{for(let j=0;j<72;j++){const b=j/72*Math.PI*2,v=.5+.5*Math.cos(2*b+1.1);x.beginPath();x.moveTo(X,Y);x.arc(X,Y,R,b,b+.1,false);x.closePath();x.fillStyle=css(f(v));x.fill()}},
+  face=(X,Y,R,fx,fy,C)=>{dot(x,X,Y,R);x.fillStyle=ball(x,X,Y,R,fx,fy,[0,css(C[0]),.5,css(C[1]),1,css(C[2])]);x.fill()};
+ if(k===11){sheet([up(bar,.26),up(bar,.08),down(bar,.35)]);for(let y=0;y<h;y++){x.fillStyle=r()>.5?css(W,r()*.055):css(K,r()*.13);x.fillRect(0,y,w,1)}
+  line(x,0,.8,w,.8,1.6,css(W,.45));x.lineCap='round';[[0,2],[3,4]].forEach(q=>{line(x,at[q[0]],m+1,at[q[1]],m+1,11,css(W,.24));line(x,at[q[0]],m,at[q[1]],m,10,'#030405')});x.lineCap='butt';
+  at.forEach((X,i)=>{dot(x,X,m+1,m-2.5);x.fillStyle=css(W,.28);x.fill();dot(x,X,m,m-3);x.fillStyle=grad(x,0,0,0,h,[0,'#050608',1,css(up(bar,.2))]);x.fill();face(X,m,m-5,0,5,[up(bar,.13),bar,down(bar,.45)]);
+   if(i===li){metal(X,m,m-1.5,v=>mix([70,76,86],[226,231,238],.1+.9*v*v));face(X,m,m-4.5,-3,-6,[up(acc,.4),acc,down(acc,.5)])}})}
+ else if(k===12){sheet([up(bar,.14),up(bar,.04),down(bar,.45)]);sheet([up(bar,.6),up(bar,.3),up(bar,.1)],0,0,7);for(let i=0;i*3.6<w;i++)line(x,i*3.6,0,i*3.6,7,1.2,i%2?css(K,.55):css(W,.2));x.fillStyle='#040507';x.fillRect(0,7,w,2);
+  at.forEach((X,i)=>{if(i!==li)return line(x,X,10,X,13,1.6,css(W,.5));x.beginPath();x.moveTo(X-32,9);x.lineTo(X+32,9);x.lineTo(X+28,h);x.lineTo(X-28,h);x.closePath();x.fillStyle=grad(x,0,9,0,h,[0,css(acc,.98),1,css(down(acc,.5),.55)]);x.fill();
+   x.fillStyle=css(acc);x.fillRect(X-32,0,64,7);x.fillStyle=css(up(acc,.75));x.fillRect(X-29,2.5,58,2)})}
+ else if(k===13){sheet([down(bar,.25),down(bar,.5)]);const R=m-.5,st=Math.sqrt(3)*R;for(let i=0;i*st<w+st;i++){hexa(x,i*st+at[1]%st,m,R-1.2);x.lineWidth=1;x.strokeStyle=css(W,.07);x.stroke()}
+  at.forEach((X,i)=>{const on=i===li,f=on?acc:bar;hexa(x,X,m,R);x.fillStyle=grad(x,0,0,0,h,[0,css(up(f,on?.32:.26)),.5,css(on?acc:up(bar,.05)),1,css(down(f,.38))]);x.fill();x.lineWidth=1.4;x.strokeStyle=css(W,on?.7:.3);x.stroke()})}
+ else if(k===14){const X=at[1],top=()=>{x.beginPath();x.moveTo(-2,7);x.lineTo(X-62,7);x.bezierCurveTo(X-36,7,X-32,.8,X,.8);x.bezierCurveTo(X+32,.8,X+36,7,X+62,7);x.lineTo(w+2,7)};
+  top();x.lineTo(w+2,h);x.lineTo(-2,h);x.closePath();x.fillStyle=grad(x,0,0,0,h,[0,css(up(bar,.18)),1,css(down(bar,.15))]);x.fill();top();x.lineWidth=1.3;x.strokeStyle=css(W,.36);x.stroke();
+  if(li===1){face(X,m+1.5,m-3.5,-3,-7,[up(acc,.34),acc,down(acc,.36)]);x.lineWidth=1.2;x.strokeStyle=css(W,.45);x.stroke()}}
+ else if(k===15){sheet([down(bar,.4),down(bar,.2)]);line(x,0,.5,w,.5,1,css(W,.14));if(li>=0){box(x,at[li]-36,2.5,72,h+11.5,13);x.fillStyle=grad(x,0,2,0,h,[0,css(up(acc,.22)),.5,css(acc),1,css(down(acc,.34))]);x.fill();x.lineWidth=1.3;x.strokeStyle=css(W,.45);x.stroke()}}
+ else if(k===16){sheet([down(bar,.2),down(bar,.5)]);line(x,0,.5,w,.5,1,css(W,.16));
+  at.forEach((X,i)=>{const R=m-1.5;dot(x,X,m+3,R+1.5);x.fillStyle=css(K,.45);x.fill();metal(X,m,R,v=>mix(down(bar,.1),[226,231,238],.12+.72*v*v));dot(x,X,m,R-4);x.fillStyle='#050608';x.fill();dot(x,X,m,R-5.6);x.lineWidth=2;x.strokeStyle=css(W,.1);x.stroke();face(X,m,R-7.6,0,-(R-14),[up(bar,.3),up(bar,.05),down(bar,.45)]);
+   if(i!==li)return;for(let j=15;j>0;j-=2){dot(x,X,m,R-5.6);x.lineWidth=j*2;x.strokeStyle=css(acc,.075);x.stroke()}dot(x,X,m,R-7.6);x.fillStyle=css(acc,.62);x.fill();dot(x,X,m,R-5.6);x.lineWidth=3;x.strokeStyle=css(acc);x.stroke();x.lineWidth=1;x.strokeStyle=css(up(acc,.75));x.stroke()})}
+ else if(k===17){sheet([down(bar,.4),down(bar,.3)]);if(li>=0){box(x,at[li]-26,h-6,52,3.5,2);x.fillStyle=css(acc);x.fill()}}
+ else if(k===18){sheet([up(bar,.05),down(bar,.25)]);sheet([acc,acc],[.2,0],0,20);x.fillStyle='#040507';x.fillRect(0,0,w,6);x.fillStyle=css(mix(bar,acc,.55));x.fillRect(0,1.5,w,3);
+  if(li>=0){const X=at[li];x.save();x.translate(X,3);x.scale(1,.62);dot(x,0,0,62);x.fillStyle=ball(x,0,0,62,0,0,[0,css(acc,.85),.35,css(acc,.34),1,css(acc,0)]);x.fill();x.restore();box(x,X-34,.5,68,5,2.5);x.fillStyle=css(acc);x.fill();box(x,X-32,2,64,2,1);x.fillStyle=css(up(acc,.8));x.fill()}}
+ else if(k===19){x.fillStyle=css(down(bar,.35));x.fillRect(0,0,w,h);for(let i=0;i*4<w;i++)for(let j=0;j*4<h;j++){const o=((i+j)&3)<2;x.fillStyle=css(up(bar,o?.12:.03));x.fillRect(i*4,j*4,4,4);x.fillStyle=o?css(W,.06):css(K,.32);if(o)x.fillRect(i*4,j*4,4,1.4);else x.fillRect(i*4+2.6,j*4,1.4,4)}
+  sheet([W,W,K],[.14,.02,.42]);line(x,0,.7,w,.7,1.4,css(W,.4));x.lineCap='round';for(let X=6;X<w;X+=10){line(x,X,8.4,X+6.5,5.4,3,css(K,.6));line(x,X,7.6,X+6.5,4.6,2.1,css(up(acc,.12)))}x.lineCap='butt';
+  if(li>=0){const X=at[li]-29,Y=m+4-13;box(x,X,Y+2,58,26,8);x.fillStyle=css(K,.55);x.fill();box(x,X,Y,58,26,8);x.fillStyle=grad(x,X,Y,X+58,Y+26,[0,css(up(acc,.36)),.5,css(acc),1,css(down(acc,.4))]);x.fill();for(let y=Y+2;y<Y+24;y++){x.fillStyle=r()>.5?css(W,r()*.13):css(K,r()*.13);x.fillRect(X+2,y,54,1)}box(x,X,Y,58,26,8);x.lineWidth=1.3;x.strokeStyle=css(W,.5);x.stroke()}}
+ else if(k===20){sheet([down(bar,.2),down(bar,.5)]);line(x,0,.5,w,.5,1,css(W,.16));[['#5b8cff','#2447cf'],['#ff6d5e','#cc2318'],['#97a1b1','#535c6b'],['#ffc04a','#ee7a00'],['#b184ff','#6231d3']].forEach((C,i)=>{const q=m-3;box(x,at[i]-q,m-q,2*q,2*q,q*.54);x.fillStyle=grad(x,0,m-q,0,m+q,[0,C[0],1,C[1]]);x.fill();x.lineWidth=i===li?2.4:1.2;x.strokeStyle=i===li?css(up(acc,.5)):css(W,.3);x.stroke()})}
+ // the signs, as the box draws them
+ const ink=i=>btn||(DR.dark(k,i===li,bar,acc)?'#101318':'#fff'),d={12:4.5,19:4,14:3,18:2.5}[k]||0,R=h*([11,16,20,13].includes(k)?.38:.45)/2;x.lineCap=x.lineJoin='round';x.textAlign='center';
+ at.forEach((X,i)=>{x.strokeStyle=x.fillStyle=ink(i);x.lineWidth=2;const Y=m+(k===14&&i===1?1.5:d),L=(...p)=>{x.beginPath();x.moveTo(X+p[0]*R,Y+p[1]*R);for(let j=2;j<p.length;j+=2)x.lineTo(X+p[j]*R,Y+p[j+1]*R);x.stroke()};
+  if(k===17){x.font=`500 ${h*(i===li?.5:.44)}px DI,sans-serif`;return x.fillText(['Recent','Home','Back','Hide','Full'][i],X,h*.62)}
+  if(i===0)[-.5,0,.5].forEach(q=>L(q,-.8,q,.8));else if(i===1){dot(x,X,Y,R*.9);x.stroke()}else if(i===2)L(.5,-.78,-.55,0,.5,.78);else if(i===3){L(-.7,-.35,0,.35,.7,-.35);L(-.7,.75,.7,.75)}else[[-1,-1],[1,-1],[1,1],[-1,1]].forEach(q=>L(q[0]*.85,q[1]*.42,q[0]*.85,q[1]*.85,q[0]*.42,q[1]*.85))});
+ x.textAlign='left';x.fillStyle=ink(9);x.globalAlpha=.8;x.font='400 15px DI,sans-serif';x.fillText('Heart Dance',20+(left?28:0),m+5+d);
+ u=c.toDataURL();if(RPIC.size>90)RPIC.clear();RPIC.set(key,u);return u}
+/** Whether the box's bottom bar goes with the nav bar: only the drawn ones have a match. */
+const barNow=(p,li)=>{const m=p.box.more||{},own=hexOf(m.col_bar)||hexOf(m.col_nav);return barPic(p.sync.layout.navShape,DR.rgb(own||(p.navStyle>0&&p.navStyle<6?cshown(m,'col_bar'):NAVFILL[setOf(p)])),DR.rgb(cshown(m,'col_navsel')),hexOf(m.col_buttons),li,p.sync.layout.navLeft)};
+const barsMatch=p=>{const L=p.sync.layout;return!!(L.navCompact&&DR.KINDS[L.navShape]&&p.box.more&&p.box.more.barMatch!==false)};
 // ---------- the pictures: SYNC's Home as it would look, measured from the car's own layouts ----------
 const RAW='https://raw.githubusercontent.com/Netskeee/deepimpact-releases/main/app/';
 const IC={prev:'<path d="M21 5L13 12L21 19ZM13 5L5 12L13 19ZM2.600 5h2.400v14h-2.400z" fill="currentColor"/>',next:'<path d="M3 5L11 12L3 19ZM11 5L19 12L11 19ZM19 5h2.400v14h-2.400z" fill="currentColor"/>',
@@ -644,7 +684,7 @@ function saveStyle(name){const n=(name||'').replace(BAD,'').replace(/[|]/g,'').t
 const COLS=[['main','Main colour'],['glow','Glow'],['col_widget','Widgets: background'],['col_sel','Widgets: lit buttons'],['col_outline','Widgets: outline'],['col_top','Top bar: background'],['col_icons','Top bar: clock and icons'],['col_bar',"The box's bottom bar: background"],['col_buttons',"The box's bottom bar: buttons"],['col_nav',"SYNC's nav bar: background"],['col_navsel',"SYNC's nav bar: the page you're on"],['col_blade',"SYNC's Blades: background"],['col_bladesel',"SYNC's Blades: the page you're on"]];
 const CGROUPS=[['Everything',[['main','Main'],['glow','Glow']]],['Widgets',[['col_widget','Panel'],['col_sel','Lit'],['col_outline','Outline']]],['Top bar',[['col_top','Bar'],['col_icons','Clock']]],['Bottom bar, box',[['col_bar','Bar'],['col_buttons','Buttons']]],['Nav bar, SYNC',[['col_nav','Bar'],['col_navsel','Lit']]],['Blades, SYNC',[['col_blade','Blades'],['col_bladesel','Lit']]]];
 const QUICK=['#1a1d24','#000000','#0b1c3a','#3c424c','#e8001d','#ff7a1a','#2fe06a','#2f8fff','#8b5cff','#ffffff'];
-const APPVER='30 Dec, 21:45',BUILD=202612302145;     // shown under the tiles. BUILD goes up with every update: a phone holding a lower one swaps itself over
+const APPVER='31 Dec, 04:35',BUILD=202612310435;     // shown under the tiles. BUILD goes up with every update: a phone holding a lower one swaps itself over
 let CPART='main';
 const layOf=p=>p.fx.lay==null?1:p.fx.lay,setOf=p=>p.fx.set==null?6:p.fx.set;
 /** The colour picked for a part, '' = none: it follows something else (see follows). */
@@ -669,7 +709,8 @@ function cpreview(m){const c=k=>cshown(m,k),light=h=>{const n=parseInt(h.slice(1
    +`<div style="display:flex;justify-content:space-between;padding:6px 10px;background:${c('col_top')};color:${c('col_icons')}${on('col_top')}"><span style="padding:0 3px${on('col_icons')}">07:12</span><span>\u25cf \u25cf 6\u00b0</span></div>`
    +`<div style="display:flex;gap:8px;padding:8px"><div style="flex:1;display:grid;gap:8px"><div style="${card}${on('col_widget')}">Now playing<div style="display:flex;gap:8px;margin-top:8px">${[0,1,2].map(i=>`<span style="width:44px;height:22px;border-radius:7px;background:${i===1?c('col_sel'):'#ffffff33'}${i===1?on('col_sel'):''}"></span>`).join('')}</div></div><div style="${card}${on('col_outline')}">Navigate</div></div>`
    +`<div style="display:flex;flex-direction:column;justify-content:space-around;align-items:center;width:40px;border-radius:9px;background:${c(NB)};color:${light(c(NB))?'#101318':'#fff'}${on(NB)}"><span>\u2630</span><span>\u266a</span><span style="display:block;width:30px;text-align:center;border-radius:8px;color:${light(c(NB+'sel'))?'#101318':'#fff'};background:${c(NB+'sel')}${on(NB+'sel')}">\u2302</span></div></div>`
-   +`<div style="display:flex;justify-content:center;gap:44px;padding:6px;background:${c('col_bar')};color:${c('col_buttons')}${on('col_bar')}"><span style="padding:0 3px${on('col_buttons')}">\u2630</span><span>\u2302</span><span>\u2039</span></div></div>`}
+   +(barsMatch(cur())?`<div id="barpic" style="display:flex;justify-content:center;align-items:center;height:39px;background:url(${barNow(cur(),1)}) calc(50% + ${cur().sync.layout.navLeft?-14:14}px) 0/800px 39px no-repeat${on('col_bar')}"><span style="width:180px;height:29px${on('col_buttons')}"></span></div></div>`
+   :`<div style="display:flex;justify-content:center;gap:44px;padding:6px;background:${c('col_bar')};color:${c('col_buttons')}${on('col_bar')}"><span style="padding:0 3px${on('col_buttons')}">\u2630</span><span>\u2302</span><span>\u2039</span></div></div>`)}
 // colours you've mixed, kept on this phone and offered everywhere as Custom 1, 2, 3
 let MINE=[],SLOT=null;
 try{MINE=(JSON.parse(localStorage.getItem('diMine')||'[]')||[]).filter(c=>/^#[0-9a-f]{6}$/.test(c))}catch(e){}
@@ -723,7 +764,9 @@ function render(){
   const sz=[64,74,92].indexOf(L.navWidth),shp=ids=>`<div class="g3">${ids.map(i=>TB(shapeThumb(i),i===99?'Blades':SHAPES[i],`data-shape="${i}"`,i===99?!L.navCompact:L.navCompact&&L.navShape===i)).join('')}</div>`,o=p.navOrder.split(','),hid=L.navHidden.split(',');
   colsWire();
   $('#rail').innerHTML=TAB!==2?'':H('Shape')+shp(DR.ORDER.concat([99]))+(SEEN&&parseFloat(SEEN.sync)<7.5&&L.navCompact&&DR.KINDS[L.navShape]?`<div class="note" style="margin:10px 2px 0">SYNC ${SEEN.sync} can't draw this one yet, so it shows Edges. SYNC 7.5 can.</div>`:'')
-   +GO(OLD?'Hide the older shapes':'Older shapes','data-old="1"',OLD?'less':'down')+(OLD?'<div style="height:10px"></div>'+shp([3,0,4,5,1,2,6,7,8,9,10]):'')+(L.navCompact&&!DR.KINDS[L.navShape]?H('Size')+opts(['Slim','Medium','Wide'],sz,'data-size'):'')+H('Side')+opts(['Left','Right'],L.navLeft?0:1,'data-side')+H('While SYNC is showing')+opts(['Always there','Hides itself'],L.autoHideNav?1:0,'data-ah')+H('While the box is showing')+opts(['Always there','Just a tab','Never'],!L.railOverProjection?2:L.projPeek?1:0,'data-over')+GO(L.navCompact?'Nav bar colours':'Blade colours',`data-go="6" data-part="${L.navCompact?'col_nav':'col_blade'}"`)+MORE('Buttons and icons')
+   +GO(OLD?'Hide the older shapes':'Older shapes','data-old="1"',OLD?'less':'down')+(OLD?'<div style="height:10px"></div>'+shp([3,0,4,5,1,2,6,7,8,9,10]):'')+(L.navCompact&&!DR.KINDS[L.navShape]?H('Size')+opts(['Slim','Medium','Wide'],sz,'data-size'):'')
+   +(L.navCompact&&DR.KINDS[L.navShape]&&m?H('On the box')+TOG('Bottom bar made to match',barsMatch(p),'data-bm="1"')+(barsMatch(p)?`<div id="barpic" role="img" aria-label="The box's bottom bar, made to match" style="height:32px;margin-top:10px;border-radius:9px;background:#14161b url(${barNow(p,1)}) calc(50% + ${L.navLeft?-11:11}px) 0/auto 32px no-repeat"></div>`+(SEEN&&parseFloat(SEEN.box)<10.9?`<div class="note" style="margin:10px 2px 0">Box ${SEEN.box} can't do this yet. Box 10.9 can.</div>`:''):''):'')
+   +H('Side')+opts(['Left','Right'],L.navLeft?0:1,'data-side')+H('While SYNC is showing')+opts(['Always there','Hides itself'],L.autoHideNav?1:0,'data-ah')+H('While the box is showing')+opts(['Always there','Just a tab','Never'],!L.railOverProjection?2:L.projPeek?1:0,'data-over')+GO(L.navCompact?'Nav bar colours':'Blade colours',`data-go="6" data-part="${L.navCompact?'col_nav':'col_blade'}"`)+MORE('Buttons and icons')
    +(ALL?H('Buttons, top to bottom')+'<div class="note" style="margin:0 2px 4px">Home is always last.</div>'+o.map((k,i)=>`<div class="ord"><b>${modGlyph(k)}${MODS[k]||k}</b><button data-i="${i}" data-d="-1" aria-label="${MODS[k]} up" ${i?'':'disabled'}>${ico('up',20)}</button><button data-i="${i}" data-d="1" aria-label="${MODS[k]} down" ${i<o.length-1?'':'disabled'}>${ico('down',20)}</button>${k==='settings'?'<button class="tx on" disabled>Shown</button>':`<button class="tx ${hid.includes(k)?'':'on'}" data-hide="${k}">${hid.includes(k)?'Hidden':'Shown'}</button>`}</div>`).join('')
     +H('Icons')+'<div class="note" style="margin:0 2px 4px">The first one is Ford\'s own.</div>'+GMODS.map(k=>`<div class="ord"><b>${k==='home'?'Home':MODS[k]}</b>${[0,1,2,3].map(n=>`<button class="${gget(p,k)===n?'on':''}" data-gm="${k}" data-gn="${n}" aria-label="${k==='home'?'Home':MODS[k]} ${n?'icon '+n:'as Ford drew it'}">${`<span style="display:block;width:30px;height:30px;background:currentColor;-webkit-mask:url(${gurl(k,n)}) center/contain no-repeat;mask:url(${gurl(k,n)}) center/contain no-repeat"></span>`}</button>`).join('')}</div>`).join(''):'');
   // home, radio and top bar
@@ -787,6 +830,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
   if(t.dataset.lvl){const l=LEVELS[+t.dataset.lvl];Object.assign(p.fx,{glow:l[0],shine:l[1],anim:l[2],pulse:+t.dataset.lvl===2,cycle:false,press:+t.dataset.lvl>0});return go()}
   if(t.dataset.size){const i=+t.dataset.size;L.navWidth=[64,74,92][i];L.navIconSize=[26,30,36][i];return go()}
   if(t.dataset.side){L.navLeft=t.dataset.side==='0';return go()}
+  if(t.dataset.bm){if(m)m.barMatch=!barsMatch(p);return go()}
   if(t.dataset.ah){L.autoHideNav=t.dataset.ah==='1';return go()}
   if(t.dataset.over){const i=+t.dataset.over;L.railOverProjection=i!==2;L.projPeek=i!==0;return go()}
   if(t.dataset.src){L.startSource=+t.dataset.src;return go()}

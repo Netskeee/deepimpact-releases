@@ -47,7 +47,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;heigh
 .hide{display:none!important}
 #fit{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;padding:14px 14px calc(16px + env(safe-area-inset-bottom))}#fit>div{max-width:592px;margin:0 auto;display:flex;flex-direction:column;gap:12px}#fit h2{margin:0;font-size:25px;font-weight:500}
 #fitbox{position:relative;width:100%;aspect-ratio:800/480;overflow:hidden;border-radius:14px;touch-action:none;cursor:grab;background:#000}#fitbox canvas{position:absolute;inset:0;width:100%;height:100%}#fitbox .sc{pointer-events:none;background:none}#fit .sl{margin-top:0}
-.del{position:absolute;right:6px;top:6px;width:30px;height:30px;border-radius:50%;background:#e8001d;color:#fff;display:grid;place-items:center}.del svg{margin:0!important}
+.del{position:absolute;right:6px;top:6px;width:30px;height:30px;border-radius:50%;background:#e8001d;color:#fff;display:grid;place-items:center}.del svg{margin:0!important}.del.big{width:42px;height:42px;right:4px;top:4px}
 #scene [data-hit]{cursor:pointer}
 @keyframes sw{0%{transform:translateX(-120%) skewX(-20deg)}100%{transform:translateX(420%) skewX(-20deg)}}
 @keyframes aur{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
@@ -510,7 +510,7 @@ const syncPics=()=>!!SEEN&&parseFloat(SEEN.sync)>=7.5;        // SYNC can show t
 let PDEL=false,GONE=[];
 const picTile=(u,name,attr,on,bin)=>TB(`<span class="th pic"><img src="${u}" alt="">${bin?`<i class="del">${ico('close',18)}</i>`:''}</span>`,name,attr,on);
 function photoHtml(p){const s=p.sync,b=p.box,P=pics(),n=s.photo|0,built=[RAW+'bg/electric.jpg',syncBg(),RAW+'bg/lake.jpg'],own=(k,on)=>P.map((u,i)=>picTile(u,'Yours '+(i+1),`data-${k}="${u}"`,on===u,PDEL)).join('');
-  return H("SYNC's photo")+`<div class="g3">${SPH.map((x,i)=>picTile(built[i],x,`data-sp="${i}"`,n===i)).join('')}${syncPics()||n===3?own('sown',n===3?s.bgUrl:''):''}</div>`
+  return H("SYNC's photo")+`<div class="g3">${SPH.map((x,i)=>picTile(built[i],x,`data-sp="${i}"`,n===i)).join('')}${syncPics()||n===3?own('sown',n===3?s.bgUrl:''):''}${syncPics()?TB(`<span class="th pic" style="display:grid;place-items:center;color:var(--acc)">${ico('plus',38)}</span>`,'Add a photo','id="bgupsync"',false):''}</div>`
    +H("The box's photo")+`<div class="g3">${picTile(bgSync(p),'Same as SYNC','id="bgoff"',b.syncPhotos)}${!b.syncPhotos&&!b.bgUrl&&LIVE?picTile(LIVE,'Set on the box','disabled',true):''}${own('bown',b.syncPhotos?'':b.bgUrl)}${TB(`<span class="th pic" style="display:grid;place-items:center;color:var(--acc)">${ico('plus',38)}</span>`,'Add a photo','id="bgup"',false)}</div>`
    +(P.length?GO(PDEL?'Done deleting':'Delete one of yours','data-pdel="1"','close'):'')+'<div class="note" id="bgst" style="margin:8px 2px 0"></div>'}
 /** Forgets a photo, wherever it's used. It leaves the store once this has been saved. */
@@ -576,7 +576,7 @@ const CHECKS=[
  ['b-place','box',11,'Send a place to the box','From the first page of this app. A card comes up on the box: tap it and it sets off.'],
  ['g-resume','box',11,'A game carries on after the car\'s been off','Play for a few minutes and turn the car off without closing it. Next time, press Carry on.'],
  ['g-back','box',11,'Go back a few minutes in a game','In Games, hold your finger on the cover.'],
- ['b-match','box',10.9,'The bottom bar matches the nav bar','Nav bar in this app, then On the box.'],
+ ['b-match','box',10.9,'The bottom bar matches the nav bar','Nav bar: pick a shape (not Blades) and switch on Bottom bar made to match. Save.'],
  ['b-dials','box',10.9,'Climate dials on the box\'s Car page','Temperature, fan and Max defrost.'],
  ['s-link','sync',7.5,'SYNC and the box find each other by themselves','After the car or the hotspot has been off. Give it 30 seconds.'],
  ['s-nav','sync',7.5,'The new nav bars on SYNC','Pick Words, Dial or Light strip in Nav bar, then Save.'],
@@ -731,8 +731,9 @@ function okStyles(a){const n=(x,lo,hi)=>Math.max(lo,Math.min(hi,Math.round(+x)||
 const styleIs=p=>{const o=styleNow(p);return(doc.styles||[]).find(x=>same(x.s,o))},isPlain=p=>{const o=styleNow(p);return!Object.keys(o.m).length&&!o.hi&&!o.bar&&!o.clock};
 function styleHtml(p){const set=setOf(p),mine=styleIs(p),plain=isPlain(p),esc=x=>x.replace(/&/g,'&amp;'),
    tile=i=>TB(mini(wear(JSON.parse(JSON.stringify(p)),plainStyle(i)),true),SETS[i],`data-set="${i}"`,!mine&&set===i&&plain),was=(doc.styles||[]).find(x=>x.n===p.sty);
-  return H('Style')+`<div class="g3">${tile(1)}${(doc.styles||[]).map((x,i)=>TB(mini(wear(JSON.parse(JSON.stringify(p)),x.s),true,STED?`<i class="del">${ico('sliders',18)}</i>`:''),esc(x.n),`data-sty="${i}"`,mine===x)).join('')}${mine?'':TB(`<span class="th pic" style="display:grid;place-items:center;color:var(--acc)">${ico('plus',38)}</span>`,'Save this look','id="stnew"',false)}</div>`
+  return H('Style')+`<div class="g3">${tile(1)}${(doc.styles||[]).map((x,i)=>TB(mini(wear(JSON.parse(JSON.stringify(p)),x.s),true,STED?`<i class="del big">${ico('close',22)}</i>`:''),esc(x.n),`data-sty="${i}"`,mine===x)).join('')}${mine?'':TB(`<span class="th pic" style="display:grid;place-items:center;color:var(--acc)">${ico('plus',38)}</span>`,'Save this look','id="stnew"',false)}</div>`
    +(!mine&&was?GO(`Keep these changes in ${esc(was.n)}`,'id="stkeep"','undo'):'')+(!mine&&!plain?'<div class="note" style="margin:10px 2px 0">You\'ve changed the colours. Save this look and it\'s here to go back to, in any profile.</div>':'')
+   +(STED?'<div class="note" style="margin:10px 2px 0">The red cross deletes one. Tap the picture to rename it.</div>':'')
    +((doc.styles||[]).length?GO(STED?'Done':'Rename or delete one of yours','data-sted="1"',STED?'less':'more'):'')
    +GO(OLD?'Hide the older styles':'Older styles','data-old="1"',OLD?'less':'down')+(OLD?`<div class="g3" style="margin-top:10px">${[6,2,3,4,5,0].map(tile).join('')}</div>`:'')}
 /** Saves what's showing as a style, over an older one of the same name if that's what's wanted. */
@@ -744,7 +745,7 @@ function saveStyle(name){const n=(name||'').replace(BAD,'').replace(/[|]/g,'').t
 const COLS=[['main','Main colour'],['glow','Glow'],['col_widget','Widgets: background'],['col_sel','Widgets: lit buttons'],['col_outline','Widgets: outline'],['col_top','Top bar: background'],['col_icons','Top bar: clock and icons'],['col_bar',"The box's bottom bar: background"],['col_buttons',"The box's bottom bar: buttons"],['col_nav',"SYNC's nav bar: background"],['col_navsel',"SYNC's nav bar: the page you're on"],['col_blade',"SYNC's Blades: background"],['col_bladesel',"SYNC's Blades: the page you're on"]];
 const CGROUPS=[['Everything',[['main','Main'],['glow','Glow']]],['Widgets',[['col_widget','Panel'],['col_sel','Lit'],['col_outline','Outline']]],['Top bar',[['col_top','Bar'],['col_icons','Clock']]],['Bottom bar, box',[['col_bar','Bar'],['col_buttons','Buttons']]],['Nav bar, SYNC',[['col_nav','Bar'],['col_navsel','Lit']]],['Blades, SYNC',[['col_blade','Blades'],['col_bladesel','Lit']]]];
 const QUICK=['#1a1d24','#000000','#0b1c3a','#3c424c','#e8001d','#ff7a1a','#2fe06a','#2f8fff','#8b5cff','#ffffff'];
-const APPVER='31 Dec, 12:27 pm',BUILD=202612311227;     // shown under the tiles. BUILD goes up with every update: a phone holding a lower one swaps itself over
+const APPVER='31 Dec, 3:26 pm',BUILD=202612311526;     // shown under the tiles. BUILD goes up with every update: a phone holding a lower one swaps itself over
 let CPART='main';
 const layOf=p=>p.fx.lay==null?1:p.fx.lay,setOf=p=>p.fx.set==null?6:p.fx.set;
 /** The colour picked for a part, '' = none: it follows something else (see follows). */
@@ -883,7 +884,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
   if(t.id==='stnew'){saveStyle(prompt('Name this style','Smoked '+((doc.styles||[]).length+1)));return}
   if(t.id==='stkeep'){const x=doc.styles.find(x=>x.n===p.sty);if(x)x.s=styleNow(p);return go()}
   if(t.dataset.sty){const x=doc.styles[+t.dataset.sty];if(!STED){wear(p,x.s);p.sty=x.n;return go()}
-    const v=prompt('Type a new name for '+x.n+', or clear it to delete the style',x.n);if(v===null)return;const n=v.replace(BAD,'').replace(/[|]/g,'').trim().slice(0,24);
+    const bin=!!e.target.closest('.del'),v=bin?'':prompt('New name for '+x.n,x.n);if(v===null)return;const n=v.replace(BAD,'').replace(/[|]/g,'').trim().slice(0,24);
     if(!n){if(!confirm('Delete '+x.n+'? Profiles using it keep their look.'))return;doc.styles.splice(+t.dataset.sty,1);if(!doc.styles.length)STED=false;return go()}
     if(n!==x.n&&(SETS.includes(n)||doc.styles.some(y=>y.n===n))){alert('There\'s already a '+n);return}
     for(const k in doc.profiles)if(doc.profiles[k].sty===x.n)doc.profiles[k].sty=n;x.n=n;return go()}
@@ -912,7 +913,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
   if(t.dataset.lay){const l=p.sync.layout;l[t.dataset.lay]=!l[t.dataset.lay];touch();render();return}
   if(t.dataset.top){p.sync.layout.topBarMode=+t.dataset.top;touch();render();return}
   if(t.dataset.hide){const l=p.sync.layout,h=l.navHidden.split(',').filter(x=>x);const i=h.indexOf(t.dataset.hide);if(i<0)h.push(t.dataset.hide);else h.splice(i,1);l.navHidden=h.join(',');touch();render();return}
-  if(t.id==='bgup'){$('#bgfile').click();return}
+  if(t.id==='bgup'||t.id==='bgupsync'){$('#bgfile').click();return}
   if(t.id==='bgoff'){LIVE=null;p.box.syncPhotos=true;p.box.bgUrl='';touch();render();return}
   if(t.parentElement.id==='looks'){p.look=+t.dataset.i;touch();render()}
   else if(t.parentElement.id==='tabs'){part=t.dataset.p;PICK=true;render()}
@@ -936,6 +937,9 @@ setTimeout(()=>{let u=null;try{u=JSON.parse(localStorage.getItem('diUnsent'))}ca
 const turn=()=>{if(document.hidden)return;tellChecks();if(dirty){if(doc)save()}else load()};
 setInterval(turn,20000);addEventListener('online',turn);document.addEventListener('visibilitychange',()=>{turn();if(!document.hidden)pollLive()});
 // The phone opens its own copy of this app at once, then this looks for a newer one and swaps to it, also when you come back to it later.
+// The page that opens this app writes it over itself, and its "Loading…" and its own padding stayed behind: the word sat at the top
+// of every page, and the padding beat the room kept for the Save bar, so the bar covered the last button.
+document.body.removeAttribute('style');for(const n of[...document.body.childNodes])if(n.nodeType===3&&n.textContent.trim()==='Loading\u2026')n.remove();
 const REPO='https://raw.githubusercontent.com/Netskeee/deepimpact-releases/main/',kept=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}return null};
 let TOUCHED=0,LOOKED=0;addEventListener('pointerdown',()=>{TOUCHED=Date.now()},true);
 const buildOf=h=>+((/BUILD=(\d{12})/.exec(h||'')||[])[1]||0);

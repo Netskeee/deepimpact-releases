@@ -745,7 +745,7 @@ function saveStyle(name){const n=(name||'').replace(BAD,'').replace(/[|]/g,'').t
 const COLS=[['main','Main colour'],['glow','Glow'],['col_widget','Widgets: background'],['col_sel','Widgets: lit buttons'],['col_outline','Widgets: outline'],['col_top','Top bar: background'],['col_icons','Top bar: clock and icons'],['col_bar',"The box's bottom bar: background"],['col_buttons',"The box's bottom bar: buttons"],['col_nav',"SYNC's nav bar: background"],['col_navsel',"SYNC's nav bar: the page you're on"],['col_blade',"SYNC's Blades: background"],['col_bladesel',"SYNC's Blades: the page you're on"]];
 const CGROUPS=[['Everything',[['main','Main'],['glow','Glow']]],['Widgets',[['col_widget','Panel'],['col_sel','Lit'],['col_outline','Outline']]],['Top bar',[['col_top','Bar'],['col_icons','Clock']]],['Bottom bar, box',[['col_bar','Bar'],['col_buttons','Buttons']]],['Nav bar, SYNC',[['col_nav','Bar'],['col_navsel','Lit']]],['Blades, SYNC',[['col_blade','Blades'],['col_bladesel','Lit']]]];
 const QUICK=['#1a1d24','#000000','#0b1c3a','#3c424c','#e8001d','#ff7a1a','#2fe06a','#2f8fff','#8b5cff','#ffffff'];
-const APPVER='31 Dec, 3:26 pm',BUILD=202612311526;     // shown under the tiles. BUILD goes up with every update: a phone holding a lower one swaps itself over
+const APPVER='31 Dec, 3:55 pm',BUILD=202612311555;     // shown under the tiles. BUILD goes up with every update: a phone holding a lower one swaps itself over
 let CPART='main';
 const layOf=p=>p.fx.lay==null?1:p.fx.lay,setOf=p=>p.fx.set==null?6:p.fx.set;
 /** The colour picked for a part, '' = none: it follows something else (see follows). */
@@ -820,7 +820,7 @@ function render(){
    +(ALL?H('Top and bottom bar')+`<div class="g4">${BARS.slice(0,6).map((b,i)=>TB(barThumb(i),b,`data-bar="${i}"`,p.navStyle===i)).join('')}</div>`
     +(set===6?H("SYNC's red")+opts(['Deep','Lighter'],p.sync.red|0,'data-red'):''):'');
   $('#look').innerHTML=TAB!==1?'':H('Layout')+`<div class="g3">${LAYOUTS2.map((n,i)=>TB(mini(variant(p,q=>{q.fx.lay=i;if(i!==lay&&m&&m['L'+i+'_set']!=null)q.fx.set=m['L'+i+'_set']}),true),n,`data-hl="${i}"`,lay===i)).join('')}</div>`+styleHtml(p)
-   +(lay===2?'<div class="note" style="margin:22px 2px 0">Showroom puts the car on a stage, so it doesn\'t use a photo.</div>':photoHtml(p))
+   +(lay===2?'<div class="note" style="margin:22px 2px 0">In Showroom your photo is behind every page except Home, where the car keeps its stage.</div>':'')+photoHtml(p)
    +H('Effects')+opts(['None','Subtle','Lively'],lvl,'data-lvl')+GO('Fine tune the effects','data-go="4"');
   // nav bar
   const sz=[64,74,92].indexOf(L.navWidth),shp=ids=>`<div class="g3">${ids.map(i=>TB(shapeThumb(i),i===99?'Blades':SHAPES[i],`data-shape="${i}"`,i===99?!L.navCompact:L.navCompact&&L.navShape===i)).join('')}</div>`,o=p.navOrder.split(','),hid=L.navHidden.split(',');
@@ -857,7 +857,7 @@ const TOPS=["Time left","Time right","Centred","All left"];
 const SPH=['Electric','Time of day','Moonlit lake'];
 function fxUI(){const f=cur().fx,sl=(k,lab)=>`<div class="sl"><label>${lab}</label><input type="range" min="0" max="100" value="${f[k]}" data-fx="${k}" style="background:linear-gradient(90deg,#2a2e37,var(--acc))"><input type="number" min="0" max="100" value="${f[k]}" inputmode="numeric"><span>%</span></div>`;
  $('#fxsl').innerHTML=H('Moving light')+`<div class="g4">${['Off','Aurora','Pulse','Stars'].map((n,i)=>TB(animThumb(i),n,`data-anim="${i}"`,f.anim===i)).join('')}</div>`+H('Glow and shine')+sl('glow','Glow')+TOG('Glow breathes',f.pulse,'data-tg="pulse"')+sl('shine','Shine')+(f.lay===2?'':H('Photo on SYNC')+`<div class="sl"><label>Darker</label><input type="range" min="0" max="100" value="${cur().sync.dim|0}" id="sdim" style="background:linear-gradient(90deg,#2a2e37,var(--acc))"><input type="number" min="0" max="100" value="${cur().sync.dim|0}" inputmode="numeric" id="sdimn"><span>%</span></div>`)
- +H('On the box only')+(f.lay===2?'':sl('dim','Darker photo')+sl('blur','Blurred photo'))+sl('round','Rounder corners')+sl('speed','Speed of the effects')+TOG('Glow changes colour',f.cycle,'data-tg="cycle"')
+ +H('On the box only')+sl('dim','Darker photo')+sl('blur','Blurred photo')+sl('round','Rounder corners')+sl('speed','Speed of the effects')+TOG('Glow changes colour',f.cycle,'data-tg="cycle"')
  +((f.set|0)===0?H('Cards')+`<div class="g4">${['Glass','Solid','Outline','Flat'].map((n,i)=>TB(cardThumb(i),n,`data-cs="${i}"`,(f.style|0)===i)).join('')}</div>`:'');
  {const r=$('#sdim'),n=$('#sdimn');if(r){r.oninput=()=>{cur().sync.dim=+r.value;n.value=r.value;touch()};n.oninput=()=>{if(n.value==='')return;const v=Math.max(0,Math.min(100,+n.value));r.value=v;cur().sync.dim=v;touch()};n.onblur=()=>{n.value=r.value}}}
  document.querySelectorAll('[data-fx]').forEach(r=>{const n=r.nextElementSibling;r.oninput=()=>{f[r.dataset.fx]=+r.value;n.value=r.value;touch()};n.oninput=()=>{if(n.value==='')return;const v=Math.max(0,Math.min(100,+n.value));r.value=v;f[r.dataset.fx]=v;touch()};n.onblur=()=>{n.value=r.value}});

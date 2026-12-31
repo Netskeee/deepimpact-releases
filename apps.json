@@ -9,10 +9,10 @@
     },
     {
       "package": "uk.deepimpact.files",
-      "versionCode": 6,
-      "versionName": "1.5",
-      "url": "https://raw.githubusercontent.com/Netskeee/deepimpact-releases/main/apk/DeepImpact-Files-1.5.apk",
-      "sha256": "6dbd35de618c21d929cea7d4f57a1247288dc95acaa7da017e2d63f89af94fbb"
+      "versionCode": 7,
+      "versionName": "1.6",
+      "url": "https://raw.githubusercontent.com/Netskeee/deepimpact-releases/main/apk/DeepImpact-Files-1.6.apk",
+      "sha256": "e883f6891bbf3baea4c01289050df3f99d9a4500beae03c5be7e5b220f56d376"
     }
   ]
 }

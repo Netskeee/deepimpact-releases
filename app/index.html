@@ -571,22 +571,15 @@ function sendPlace(text){const old=$('#fit');if(old)old.remove();const o=documen
   try{const c=await caches.open('di-1'),r=await c.match('/shared');if(!r)return;const b=await r.blob();await c.delete('/shared');openTab(1);fitPhoto(b)}catch(e){}};setTimeout(go,50)}}
 // ---------- does it work? What's new, ticked off as it's tried. The answers go to Claude the way a fault report from the box does ----------
 const CHECKS=[
- ['b-room','box',11,'Other apps stop above the bottom bar','Open Waze or YouTube. Nothing of theirs should be hidden behind the bar.'],
- ['b-recents','box',11,'Recent apps over whatever is open','Press the three lines on the bottom bar. Twice quickly goes back to the last app.'],
- ['b-place','box',11,'Send a place to the box','From the first page of this app. A card comes up on the box: tap it and it sets off.'],
+ ['b-full','box',11.8,'Full screen in a TV app','Open YouTube or another TV app and press the four corners on the bottom bar. No black strip should be left under it. Swipe up from the bottom when you want the bar. Next time it should open like that by itself.'],
+ ['g-full','box',11.8,'Full screen in games','In a game, press the four corners on the bottom bar. Go Home, then start the game again from Games: it should fill the screen.'],
  ['g-resume','box',11,'A game carries on after the car\'s been off','Play for a few minutes and turn the car off without closing it. Next time, press Carry on.'],
  ['g-back','box',11,'Go back a few minutes in a game','In Games, hold your finger on the cover.'],
  ['g-carry','box',11.7,'Carry on, then press Report','Play a game for 2 minutes. Press Home on the bottom bar, go back to Games, press Carry on, then Report. If it fails, say whether it didn\'t open or started from the beginning.'],
  ['b-match','box',10.9,'The bottom bar matches the nav bar','Nav bar: pick a shape (not Blades) and switch on Bottom bar made to match. Save.'],
- ['b-dials','box',10.9,'Climate dials on the box\'s Car page','Temperature, fan and Max defrost.'],
  ['s-link','sync',7.5,'SYNC and the box find each other by themselves','After the car or the hotspot has been off. Give it 30 seconds.'],
- ['s-nav','sync',7.5,'The new nav bars on SYNC','Pick Words, Dial or Light strip in Nav bar, then Save.'],
  ['s-photo','sync',7.5,'Your own photo behind SYNC','Look, then Add a photo.'],
- ['s-camera','sync',7.5,'Nothing over the reversing camera','Put it in reverse while the box is on the screen.'],
- ['s-car','sync',7.6,'The box\'s Car page on SYNC','Swipe left or right on SYNC\'s Home. In Showroom, not on the car itself: that still turns it.'],
- ['s-clim','sync',7.6,'Climate on dials','The Climate button on SYNC\'s nav bar.'],
- ['s-unit','sync',7.7,'Temperature stays in °C','On the box and on SYNC, for a whole drive.'],
- ['f-zip','box',10.8,'Files shows how far it\'s got with a zip','Unzip something big.']];
+ ['s-tab','sync',7.9,'The short line over the box is still there','With the box on SYNC, our line at the edge of the screen. Tap it: the nav bar should slide in.']];
 let CK={},CKT=null;try{CK=JSON.parse(localStorage.getItem('diChecks')||'{}')||{}}catch(e){}
 const ckHave=c=>{const v=SEEN?parseFloat(SEEN[c[1]]):0;return !v||v>=c[2]},ckLeft=()=>CHECKS.filter(c=>!CK[c[0]]&&ckHave(c)).length;
 function ckSays(){const n=ckLeft(),bad=CHECKS.filter(c=>CK[c[0]]&&CK[c[0]].v===2).length;return(n?n+' to try':'Nothing new to try')+(bad?', '+bad+' being fixed':'')}
@@ -746,7 +739,7 @@ function saveStyle(name){const n=(name||'').replace(BAD,'').replace(/[|]/g,'').t
 const COLS=[['main','Main colour'],['glow','Glow'],['col_widget','Widgets: background'],['col_sel','Widgets: lit buttons'],['col_outline','Widgets: outline'],['col_top','Top bar: background'],['col_icons','Top bar: clock and icons'],['col_bar',"The box's bottom bar: background"],['col_buttons',"The box's bottom bar: buttons"],['col_nav',"SYNC's nav bar: background"],['col_navsel',"SYNC's nav bar: the page you're on"],['col_blade',"SYNC's Blades: background"],['col_bladesel',"SYNC's Blades: the page you're on"]];
 const CGROUPS=[['Everything',[['main','Main'],['glow','Glow']]],['Widgets',[['col_widget','Panel'],['col_sel','Lit'],['col_outline','Outline']]],['Top bar',[['col_top','Bar'],['col_icons','Clock']]],['Bottom bar, box',[['col_bar','Bar'],['col_buttons','Buttons']]],['Nav bar, SYNC',[['col_nav','Bar'],['col_navsel','Lit']]],['Blades, SYNC',[['col_blade','Blades'],['col_bladesel','Lit']]]];
 const QUICK=['#1a1d24','#000000','#0b1c3a','#3c424c','#e8001d','#ff7a1a','#2fe06a','#2f8fff','#8b5cff','#ffffff'];
-const APPVER='1 Jan, 12:20 pm',BUILD=202701011220;     // shown under the tiles. BUILD goes up with every update: a phone holding a lower one swaps itself over
+const APPVER='1 Jan, 3:00 pm',BUILD=202701011500;     // shown under the tiles. BUILD goes up with every update: a phone holding a lower one swaps itself over
 let CPART='main';
 const layOf=p=>p.fx.lay==null?1:p.fx.lay,setOf=p=>p.fx.set==null?6:p.fx.set;
 /** The colour picked for a part, '' = none: it follows something else (see follows). */

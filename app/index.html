@@ -577,6 +577,7 @@ const CHECKS=[
  ['g-resume','box',11,'A game carries on after the car\'s been off','Play for a few minutes and turn the car off without closing it. Next time, press Carry on.'],
  ['g-back','box',11,'Go back a few minutes in a game','In Games, hold your finger on the cover.'],
  ['g-carry','box',11.7,'Carry on, then press Report','Play a game for 2 minutes. Press Home on the bottom bar, go back to Games, press Carry on, then Report. If it fails, say whether it didn\'t open or started from the beginning.'],
+ ['b-dim','box',12.1,'Darker photo','Effects: slide Darker photo up and press Save. The photo behind Home goes darker, the cards don\'t. In Showroom it\'s every page but Home.'],
  ['b-match','box',10.9,'The bottom bar matches the nav bar','Nav bar: pick a shape (not Blades) and switch on Bottom bar made to match. Save.'],
  ['s-link','sync',7.5,'SYNC and the box find each other by themselves','After the car or the hotspot has been off. Give it 30 seconds.'],
  ['s-photo','sync',7.5,'Your own photo behind SYNC','Look, then Add a photo.'],
@@ -639,7 +640,7 @@ function scene(p,small,own=!small){
   fan=(x,y,w,h,n)=>[0,1,2,3,4,5,6].map(i=>{const t=h*(.74-i*.12);return`<div style="position:absolute;left:${X0+x+i*w/7+2}px;top:${y+t}px;width:${w/7-4}px;height:${h-t}px;border-radius:2px;background:${i<n?'linear-gradient(#5ff09c,#12a150)':'#ffffff24'}"></div>`}).join(''),
   sig=(n,on)=>`<img src="${RAW}glyphs/di_icon_${n}_${on&&k.on!=='#fff'&&k.on!=='#ffffff'?'dk':'off'}.png" alt="" style="width:34px;height:34px;object-fit:contain">`;
  let h=show?`<div data-hit="bg" style="position:absolute;inset:0;background:radial-gradient(circle at 30% 68%,${S?'#36393f,#1b1d21 38%,#0b0c0f 75%,#050607':'#16264a,#0b1530 38%,#060a16 75%,#04060c'})"></div>`
-  :`<div data-hit="bg" style="position:absolute;inset:${F.blur?-12:0}px;filter:${F.blur?`blur(${F.blur/8}px)`:'none'};background:#0a1020 url(${bgFor(p)}) center/cover"></div>`;
+  :`<div data-hit="bg" style="position:absolute;inset:0;background:#0a1020 url(${bgFor(p)}) center/cover"></div>`;
  if(F.anim&&!small)h+=F.anim===3?`<div style="position:absolute;inset:0;pointer-events:none">${[[90,90],[210,60],[330,130],[420,80],[560,60],[640,150],[120,210],[260,170]].map((q,i)=>`<div style="position:absolute;left:${q[0]}px;top:${q[1]}px;width:5px;height:5px;border-radius:50%;background:${gc};animation:pul ${2+i%3}s ease-in-out infinite"></div>`).join('')}</div>`
   :`<div style="position:absolute;inset:0;pointer-events:none;background:${F.anim!==2?`linear-gradient(120deg,${gc}55,transparent 40%,${gc}33 70%,transparent)`:`radial-gradient(circle at 50% 50%,${gc}66,transparent 70%)`};background-size:300% 300%;animation:${F.anim!==2?'aur 9s ease-in-out infinite':'pul 4s ease-in-out infinite'}"></div>`;
  const dim=show?0:Math.max(s.dim/100*.6,F.dim/100*.7);if(dim||hi('bg'))h+=`<div style="position:absolute;inset:0;pointer-events:none;background:#000;opacity:${dim};${hi('bg')}"></div>`;
@@ -740,7 +741,7 @@ function saveStyle(name){const n=(name||'').replace(BAD,'').replace(/[|]/g,'').t
 const COLS=[['main','Main colour'],['glow','Glow'],['col_widget','Widgets: background'],['col_sel','Widgets: lit buttons'],['col_outline','Widgets: outline'],['col_top','Top bar: background'],['col_icons','Top bar: clock and icons'],['col_bar',"The box's bottom bar: background"],['col_buttons',"The box's bottom bar: buttons"],['col_nav',"SYNC's nav bar: background"],['col_navsel',"SYNC's nav bar: the page you're on"],['col_blade',"SYNC's Blades: background"],['col_bladesel',"SYNC's Blades: the page you're on"]];
 const CGROUPS=[['Everything',[['main','Main'],['glow','Glow']]],['Widgets',[['col_widget','Panel'],['col_sel','Lit'],['col_outline','Outline']]],['Top bar',[['col_top','Bar'],['col_icons','Clock']]],['Bottom bar, box',[['col_bar','Bar'],['col_buttons','Buttons']]],['Nav bar, SYNC',[['col_nav','Bar'],['col_navsel','Lit']]],['Blades, SYNC',[['col_blade','Blades'],['col_bladesel','Lit']]]];
 const QUICK=['#1a1d24','#000000','#0b1c3a','#3c424c','#e8001d','#ff7a1a','#2fe06a','#2f8fff','#8b5cff','#ffffff'];
-const APPVER='1 Jan, 4:00 pm',BUILD=202701011600;     // shown under the tiles. BUILD goes up with every update: a phone holding a lower one swaps itself over
+const APPVER='1 Jan, 7:30 pm',BUILD=202701011930;     // shown under the tiles. BUILD goes up with every update: a phone holding a lower one swaps itself over
 let CPART='main';
 const layOf=p=>p.fx.lay==null?1:p.fx.lay,setOf=p=>p.fx.set==null?6:p.fx.set;
 /** The colour picked for a part, '' = none: it follows something else (see follows). */
@@ -852,7 +853,7 @@ const TOPS=["Time left","Time right","Centred","All left"];
 const SPH=['Electric','Time of day','Moonlit lake'];
 function fxUI(){const f=cur().fx,sl=(k,lab)=>`<div class="sl"><label>${lab}</label><input type="range" min="0" max="100" value="${f[k]}" data-fx="${k}" style="background:linear-gradient(90deg,#2a2e37,var(--acc))"><input type="number" min="0" max="100" value="${f[k]}" inputmode="numeric"><span>%</span></div>`;
  $('#fxsl').innerHTML=H('Moving light')+`<div class="g4">${['Off','Aurora','Pulse','Stars'].map((n,i)=>TB(animThumb(i),n,`data-anim="${i}"`,f.anim===i)).join('')}</div>`+H('Glow and shine')+sl('glow','Glow')+TOG('Glow breathes',f.pulse,'data-tg="pulse"')+sl('shine','Shine')+(f.lay===2?'':H('Photo on SYNC')+`<div class="sl"><label>Darker</label><input type="range" min="0" max="100" value="${cur().sync.dim|0}" id="sdim" style="background:linear-gradient(90deg,#2a2e37,var(--acc))"><input type="number" min="0" max="100" value="${cur().sync.dim|0}" inputmode="numeric" id="sdimn"><span>%</span></div>`)
- +H('On the box only')+sl('dim','Darker photo')+sl('blur','Blurred photo')+sl('round','Rounder corners')+sl('speed','Speed of the effects')+TOG('Glow changes colour',f.cycle,'data-tg="cycle"')
+ +H('On the box only')+sl('dim','Darker photo')+sl('round','Rounder corners')+sl('speed','Speed of the effects')+TOG('Glow changes colour',f.cycle,'data-tg="cycle"')
  +((f.set|0)===0?H('Cards')+`<div class="g4">${['Glass','Solid','Outline','Flat'].map((n,i)=>TB(cardThumb(i),n,`data-cs="${i}"`,(f.style|0)===i)).join('')}</div>`:'');
  {const r=$('#sdim'),n=$('#sdimn');if(r){r.oninput=()=>{cur().sync.dim=+r.value;n.value=r.value;touch()};n.oninput=()=>{if(n.value==='')return;const v=Math.max(0,Math.min(100,+n.value));r.value=v;cur().sync.dim=v;touch()};n.onblur=()=>{n.value=r.value}}}
  document.querySelectorAll('[data-fx]').forEach(r=>{const n=r.nextElementSibling;r.oninput=()=>{f[r.dataset.fx]=+r.value;n.value=r.value;touch()};n.oninput=()=>{if(n.value==='')return;const v=Math.max(0,Math.min(100,+n.value));r.value=v;f[r.dataset.fx]=v;touch()};n.onblur=()=>{n.value=r.value}});

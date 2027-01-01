@@ -511,6 +511,7 @@ let PDEL=false,GONE=[];
 const picTile=(u,name,attr,on,bin)=>TB(`<span class="th pic"><img src="${u}" alt="">${bin?`<i class="del">${ico('close',18)}</i>`:''}</span>`,name,attr,on);
 function photoHtml(p){const s=p.sync,b=p.box,P=pics(),n=s.photo|0,built=[RAW+'bg/electric.jpg',syncBg(),RAW+'bg/lake.jpg'],own=(k,on)=>P.map((u,i)=>picTile(u,'Yours '+(i+1),`data-${k}="${u}"`,on===u,PDEL)).join('');
   return H("SYNC's photo")+`<div class="g3">${SPH.map((x,i)=>picTile(built[i],x,`data-sp="${i}"`,n===i)).join('')}${syncPics()||n===3?own('sown',n===3?s.bgUrl:''):''}${syncPics()?TB(`<span class="th pic" style="display:grid;place-items:center;color:var(--acc)">${ico('plus',38)}</span>`,'Add a photo','id="bgupsync"',false):''}</div>`
+   +(syncPics()?'':`<div class="note" id="syncold" style="margin:8px 2px 0">Your own photos need SYNC 7.5 or later. ${SEEN&&parseFloat(SEEN.sync)?'Yours was '+SEEN.sync+' when it was last seen.':"The app hasn't heard which one you have yet."}</div>`)
    +H("The box's photo")+`<div class="g3">${picTile(bgSync(p),'Same as SYNC','id="bgoff"',b.syncPhotos)}${!b.syncPhotos&&!b.bgUrl&&LIVE?picTile(LIVE,'Set on the box','disabled',true):''}${own('bown',b.syncPhotos?'':b.bgUrl)}${TB(`<span class="th pic" style="display:grid;place-items:center;color:var(--acc)">${ico('plus',38)}</span>`,'Add a photo','id="bgup"',false)}</div>`
    +(P.length?GO(PDEL?'Done deleting':'Delete one of yours','data-pdel="1"','close'):'')+'<div class="note" id="bgst" style="margin:8px 2px 0"></div>'}
 /** Forgets a photo, wherever it's used. It leaves the store once this has been saved. */
@@ -741,7 +742,7 @@ function saveStyle(name){const n=(name||'').replace(BAD,'').replace(/[|]/g,'').t
 const COLS=[['main','Main colour'],['glow','Glow'],['col_widget','Widgets: background'],['col_sel','Widgets: lit buttons'],['col_outline','Widgets: outline'],['col_top','Top bar: background'],['col_icons','Top bar: clock and icons'],['col_bar',"The box's bottom bar: background"],['col_buttons',"The box's bottom bar: buttons"],['col_nav',"SYNC's nav bar: background"],['col_navsel',"SYNC's nav bar: the page you're on"],['col_blade',"SYNC's Blades: background"],['col_bladesel',"SYNC's Blades: the page you're on"]];
 const CGROUPS=[['Everything',[['main','Main'],['glow','Glow']]],['Widgets',[['col_widget','Panel'],['col_sel','Lit'],['col_outline','Outline']]],['Top bar',[['col_top','Bar'],['col_icons','Clock']]],['Bottom bar, box',[['col_bar','Bar'],['col_buttons','Buttons']]],['Nav bar, SYNC',[['col_nav','Bar'],['col_navsel','Lit']]],['Blades, SYNC',[['col_blade','Blades'],['col_bladesel','Lit']]]];
 const QUICK=['#1a1d24','#000000','#0b1c3a','#3c424c','#e8001d','#ff7a1a','#2fe06a','#2f8fff','#8b5cff','#ffffff'];
-const APPVER='1 Jan, 7:30 pm',BUILD=202701011930;     // shown under the tiles. BUILD goes up with every update: a phone holding a lower one swaps itself over
+const APPVER='1 Jan, 7:45 pm',BUILD=202701011945;     // shown under the tiles. BUILD goes up with every update: a phone holding a lower one swaps itself over
 let CPART='main';
 const layOf=p=>p.fx.lay==null?1:p.fx.lay,setOf=p=>p.fx.set==null?6:p.fx.set;
 /** The colour picked for a part, '' = none: it follows something else (see follows). */

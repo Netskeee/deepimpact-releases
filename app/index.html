@@ -13,6 +13,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:19px/1.3 DI,system-ui,S
 h1{font-size:25px;margin:0;font-weight:500;flex:1}
 .st{font-size:17px;color:var(--sub);text-align:right}.st::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:7px;vertical-align:middle}.st.ok{color:#4fce8c}.st.bad{color:#ffb054}
 .pvwrap{position:sticky;top:58px;z-index:4;background:var(--bg);padding:0 14px 10px}
+#boxbar{position:relative;margin-top:8px}#boxbar>span{position:absolute;left:8px;top:8px;font-size:13px;line-height:15px;padding:4px 8px;border-radius:7px;background:#000000b0;color:var(--ink);z-index:1}#boxbar>div{height:39px;border-radius:10px;border:1px solid var(--line);box-sizing:border-box;display:flex;justify-content:center;align-items:center;gap:44px}
 #pvbox{width:100%;aspect-ratio:800/480;position:relative;overflow:hidden;border:1px solid var(--line);border-radius:14px}
 .sc{width:800px;height:480px;position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;background:#000;color:#f2f5fa;text-align:left;line-height:normal}
 .sc *{box-sizing:border-box}
@@ -57,7 +58,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;heigh
 @media(prefers-reduced-motion:reduce){.shine,.sc *{animation:none!important}}
 </style></head><body><div class="wrap">
 <div id="savebar"><span id="savesay">Nothing to save</span><button id="discard" disabled>Discard</button><button id="savebtn" disabled>Save</button></div><div class="top"><h1>Deep Impact</h1><div id="stat" class="st">Connecting…</div><button class="hide" id="undo2" aria-label="Undo"></button></div>
-<div class="pvwrap"><div id="pvbox"><div id="scene" class="sc"></div></div></div>
+<div class="pvwrap"><div id="pvbox"><div id="scene" class="sc"></div></div><div id="boxbar" class="hide"></div></div>
 
 <div class="card" data-g="0"><div class="g3" id="prof"></div>
 <div class="note" style="margin:12px 2px">Everything you change, here, on the box or on SYNC, is kept in the profile that's outlined.</div>
@@ -672,7 +673,7 @@ let _th=0,PICK=false,OLD=false;             // OLD: the older shapes or styles a
 const mini=(q,own,over)=>`<span class="th pic"><span class="sc" data-mini>${scene(q,++_th,!!own)}</span>${over||''}</span>`;
 const variant=(p,f)=>{const q=Object.assign({},p,{fx:Object.assign({},p.fx),sync:p.sync,box:p.box});f(q);return q};
 function fitMinis(){document.querySelectorAll('[data-mini]').forEach(e=>{const w=e.parentElement.clientWidth;if(w)e.style.transform=`scale(${w/800})`})}
-function preview(){const p=cur();$('#scene').innerHTML=scene(p);$('#scene').style.transform=`scale(${$('#pvbox').clientWidth/800})`;
+function preview(){boxBar();const p=cur();$('#scene').innerHTML=scene(p);$('#scene').style.transform=`scale(${$('#pvbox').clientWidth/800})`;
  const k=skin(p),e=document.documentElement.style,a=k.acc;e.setProperty('--acc',a);e.setProperty('--acc2',k.S?k.S===5?dark(a,.3):k.c[6]:dark(a,.3));e.setProperty('--on',lightCol(a)?'#101318':'#fff')}
 addEventListener('resize',()=>{if(doc){preview();fitMinis()}});
 // ---------- visual thumbnails ----------
@@ -742,7 +743,7 @@ function saveStyle(name){const n=(name||'').replace(BAD,'').replace(/[|]/g,'').t
 const COLS=[['main','Main colour'],['glow','Glow'],['col_widget','Widgets: background'],['col_sel','Widgets: lit buttons'],['col_outline','Widgets: outline'],['col_top','Top bar: background'],['col_icons','Top bar: clock and icons'],['col_bar',"The box's bottom bar: background"],['col_buttons',"The box's bottom bar: buttons"],['col_nav',"SYNC's nav bar: background"],['col_navsel',"SYNC's nav bar: the page you're on"],['col_blade',"SYNC's Blades: background"],['col_bladesel',"SYNC's Blades: the page you're on"]];
 const CGROUPS=[['Everything',[['main','Main'],['glow','Glow']]],['Widgets',[['col_widget','Panel'],['col_sel','Lit'],['col_outline','Outline']]],['Top bar',[['col_top','Bar'],['col_icons','Clock']]],['Bottom bar, box',[['col_bar','Bar'],['col_buttons','Buttons']]],['Nav bar, SYNC',[['col_nav','Bar'],['col_navsel','Lit']]],['Blades, SYNC',[['col_blade','Blades'],['col_bladesel','Lit']]]];
 const QUICK=['#1a1d24','#000000','#0b1c3a','#3c424c','#e8001d','#ff7a1a','#2fe06a','#2f8fff','#8b5cff','#ffffff'];
-const APPVER='1 Jan, 7:45 pm',BUILD=202701011945;     // shown under the tiles. BUILD goes up with every update: a phone holding a lower one swaps itself over
+const APPVER='1 Jan, 8:10 pm',BUILD=202701012010;     // shown under the tiles. BUILD goes up with every update: a phone holding a lower one swaps itself over
 let CPART='main';
 const layOf=p=>p.fx.lay==null?1:p.fx.lay,setOf=p=>p.fx.set==null?6:p.fx.set;
 /** The colour picked for a part, '' = none: it follows something else (see follows). */
@@ -755,20 +756,16 @@ function cput(k,c){const p=cur(),m=p.box.more;
   if(k==='col_top')topBar(m);
   if(k==='col_icons'){if(c){const a=hslOf(c);p.sync.clock=a;p.sync.clockOn=true}else{p.sync.clock=[210,100,95];p.sync.clockOn=false}}}
 function cshown(m,k){const p=cur();if(k==='main')return skin(p).acc;if(k==='glow')return cget('glow')||skin(p).acc;const bar=p.navStyle>0&&p.navStyle<6?['','#1f5fbf','#000000','#3a3f47','#8a1f2c',skin(p).acc][p.navStyle]:'#11141a';
-  return hexOf(m[k])||{col_widget:'#1a1d24',col_sel:skin(p).acc,col_outline:'#4a505c',col_bar:bar,col_buttons:'#ffffff',col_top:bar,col_icons:p.sync.clockOn?hsl2hex(p.sync.clock):'#ffffff',col_nav:NAVFILL[setOf(p)],col_navsel:hexOf(m.col_sel)||skin(p).acc,col_blade:'#14171d',col_bladesel:hexOf(m.col_sel)||skin(p).acc}[k]}
+  return hexOf(m[k])||{col_widget:'#1a1d24',col_sel:skin(p).acc,col_outline:'#4a505c',col_bar:bar,col_buttons:'#ffffff',col_top:p.navStyle===6?hsl2hex(p.sync.bar):bar,col_icons:p.sync.clockOn?hsl2hex(p.sync.clock):'#ffffff',col_nav:NAVFILL[setOf(p)],col_navsel:hexOf(m.col_sel)||skin(p).acc,col_blade:'#14171d',col_bladesel:hexOf(m.col_sel)||skin(p).acc}[k]}
 // the style's own lit colour, whatever highlight has been picked over it
 function styleCol(){const p=cur();if(!(p.fx.set==null?6:p.fx.set))return '#5db4ff';const M=Object.assign({},p.box.more);delete M['L'+(p.fx.lay==null?1:p.fx.lay)+'_acc'];return skin(Object.assign({},p,{box:Object.assign({},p.box,{more:M})})).acc}
 /** What a part does when it has no colour of its own, in words (Matt, 30 Dec: "Use theme sets it to pink"; it was copying his highlight). */
 function follows(k){return k==='main'?"Style's own":k==='glow'||(k==='col_sel'&&cget('main'))||(/^col_(nav|blade)sel$/.test(k)&&cget('main')&&!cget('col_sel'))?'Same as main':/^col_(nav|blade)sel$/.test(k)&&cget('col_sel')?'Same as widgets':"Style's own"}
-// the picture: every part that can be coloured, with the one being changed ringed
-function cpreview(m){const c=k=>cshown(m,k),light=h=>{const n=parseInt(h.slice(1),16);return((n>>16&255)*299+(n>>8&255)*587+(n&255)*114)/1000>165},ink=light(c('col_widget'))?'#101318':'#fff',NB=cur().sync.layout.navCompact?'col_nav':'col_blade',
-  on=k=>CPART===k||(CPART==='main'&&/sel$/.test(k))?';outline:3px dashed #ffd400;outline-offset:1px;position:relative;z-index:1':'',card=`background:${c('col_widget')};border:3px solid ${c('col_outline')};border-radius:10px;padding:8px;color:${ink}`;
-  return `<div class="note" style="margin:0 2px 6px">Changing: <b>${COLS.find(x=>x[0]===CPART)[1]}</b></div><div style="background:#05070b;border-radius:12px;overflow:hidden;padding:4px">`
-   +`<div style="display:flex;justify-content:space-between;padding:6px 10px;background:${c('col_top')};color:${c('col_icons')}${on('col_top')}"><span style="padding:0 3px${on('col_icons')}">7:12</span><span>\u25cf \u25cf 6\u00b0</span></div>`
-   +`<div style="display:flex;gap:8px;padding:8px"><div style="flex:1;display:grid;gap:8px"><div style="${card}${on('col_widget')}">Now playing<div style="display:flex;gap:8px;margin-top:8px">${[0,1,2].map(i=>`<span style="width:44px;height:22px;border-radius:7px;background:${i===1?c('col_sel'):'#ffffff33'}${i===1?on('col_sel'):''}"></span>`).join('')}</div></div><div style="${card}${on('col_outline')}">Navigate</div></div>`
-   +`<div style="display:flex;flex-direction:column;justify-content:space-around;align-items:center;width:40px;border-radius:9px;background:${c(NB)};color:${light(c(NB))?'#101318':'#fff'}${on(NB)}"><span>\u2630</span><span>\u266a</span><span style="display:block;width:30px;text-align:center;border-radius:8px;color:${light(c(NB+'sel'))?'#101318':'#fff'};background:${c(NB+'sel')}${on(NB+'sel')}">\u2302</span></div></div>`
-   +(barsMatch(cur())?`<div id="barpic" style="display:flex;justify-content:center;align-items:center;height:39px;background:url(${barNow(cur(),1)}) calc(50% + ${cur().sync.layout.navLeft?-14:14}px) 0/800px 39px no-repeat${on('col_bar')}"><span style="width:180px;height:29px${on('col_buttons')}"></span></div></div>`
-   :`<div style="display:flex;justify-content:center;gap:44px;padding:6px;background:${c('col_bar')};color:${c('col_buttons')}${on('col_bar')}"><span style="padding:0 3px${on('col_buttons')}">\u2630</span><span>\u2302</span><span>\u2039</span></div></div>`)}
+// The big picture is SYNC's Home, so it can't show the box's bottom bar. That goes under it, while it's the thing being changed
+function boxBar(){const p=cur(),m=p.box.more,bm=m&&barsMatch(p),e=$('#boxbar'),show=!!m&&TAB===6&&(/^col_(bar|buttons)$/.test(CPART)||bm&&/^col_nav/.test(CPART));e.classList.toggle('hide',!show);if(!show){e.innerHTML='';return}
+  const on=cshown(m,'col_buttons'),b=(d)=>`<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="${on}" stroke-width="2" stroke-linecap="round">${d}</svg>`;
+  e.innerHTML=`<span>On the box</span>`+(bm?`<div id="barpic" style="background:url(${barNow(p,1)}) calc(50% + ${p.sync.layout.navLeft?-14:14}px) 0/800px 39px no-repeat"></div>`
+   :`<div style="background:${cshown(m,'col_bar')}">${b('<path d="M5 4v12M10 4v12M15 4v12"/>')+b('<circle cx="10" cy="10" r="6.5"/>')+b('<path d="M13 4l-6 6 6 6"/>')}</div>`)}
 // colours you've mixed, kept on this phone and offered everywhere as Custom 1, 2, 3
 let MINE=[],SLOT=null;
 try{MINE=(JSON.parse(localStorage.getItem('diMine')||'[]')||[]).filter(c=>/^#[0-9a-f]{6}$/.test(c))}catch(e){}
@@ -781,7 +778,7 @@ const mineRow=attr=>!MINE.length?'':`<div class="note" style="margin:12px 2px 0"
 function colsHtml(m){if(/^col_nav/.test(CPART)&&!cur().sync.layout.navCompact)CPART=CPART.replace('nav','blade');else if(/^col_blade/.test(CPART)&&cur().sync.layout.navCompact)CPART=CPART.replace('blade','nav');       // whichever nav bar he has
   const has=cget(CPART);
   return `<div id="cparts">${CGROUPS.filter(g=>g[0]!==(cur().sync.layout.navCompact?'Blades, SYNC':'Nav bar, SYNC')).map(g=>`<span>${g[0]}</span><div>${g[1].map(x=>`<button class="${CPART===x[0]?'on':''}" data-cpart="${x[0]}" aria-pressed="${CPART===x[0]}" aria-label="${COLS.find(y=>y[0]===x[0])[1].replace(/"/g,'')}"><i class="dot" style="background:${cshown(m,x[0])}"></i>${x[1]}</button>`).join('')}</div>`).join('')}</div>`
-  +`<div id="cprev" style="position:sticky;top:58px;z-index:4;margin:12px 0;background:var(--bg);padding:4px 0">${cpreview(m)}</div>`
+  +`<div class="note" id="cnow" style="margin:16px 2px 10px">Changing: <b>${COLS.find(x=>x[0]===CPART)[1]}</b></div>`
   +(CPART==='main'?'<div class="note" style="margin:0 2px 8px">Lit buttons and accents, on the box and SYNC. Parts you\'ve coloured yourself keep their own.</div>':'')
   +`<div class="sws"><button class="${has?'':'on'}" data-cset="">${follows(CPART)}</button>${QUICK.map(c=>`<button class="sw ${has===c?'on':''}" data-cset="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}</div>`
   +(/sel$/.test(CPART)&&cshown(m,CPART).toLowerCase()!==styleCol().toLowerCase()?`<button class="go" data-cset="${styleCol()}" style="margin-top:10px"><b>Use the style's own colour</b><i class="dot" style="background:${styleCol()}"></i></button>`:'')
@@ -797,7 +794,7 @@ function topBar(m){const p=cur();if(!m.col_top){p.navStyle=0;return}
 function colsWire(){const w=$('#cwheel');if(!w)return;const m=cur().box.more,p0=doc.active+':',dim=CPART==='main'||CPART==='glow'?.35:0;       // these light things up: never near black
   let [h,s,v]=hex2hsv(cshown(m,CPART));
   const knob=()=>{const a=h*Math.PI/180,k=$('#cknob');k.style.left=50+Math.sin(a)*s*50+'%';k.style.top=50-Math.cos(a)*s*50+'%';k.style.background=hsv2hex(h,s,v)};
-  const put=()=>{v=Math.max(dim,v);const c=hsv2hex(h,s,v);cput(CPART,c);mixed(c,p0+CPART);document.querySelectorAll('[data-cset]').forEach(b=>b.classList.remove('on'));knob();$('#cprev').innerHTML=cpreview(m);const d=$(`[data-cpart="${CPART}"] .dot`);if(d)d.style.background=c;touch()};
+  const put=()=>{v=Math.max(dim,v);const c=hsv2hex(h,s,v);cput(CPART,c);mixed(c,p0+CPART);document.querySelectorAll('[data-cset]').forEach(b=>b.classList.remove('on'));knob();const d=$(`[data-cpart="${CPART}"] .dot`);if(d)d.style.background=c;touch()};
   const at=e=>{const r=w.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;h=(Math.atan2(x,-y)*180/Math.PI+360)%360;s=Math.min(1,Math.hypot(x,y)/(r.width/2));if(v<.25)v=1;$('#cval').value=Math.round(v*100);put()};
   const mv=perFrame(at);w.onpointerdown=e=>{w.setPointerCapture(e.pointerId);at(e)};w.onpointermove=e=>{if(w.hasPointerCapture(e.pointerId))mv(e)};
   const sl=$('#cval');sl.value=Math.round(v*100);sl.oninput=()=>{v=sl.value/100;put()};knob()}
@@ -870,7 +867,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
   if(t.dataset.more){ALL=!ALL;render();return}
   if(t.dataset.old){OLD=!OLD;render();return}
   if(t.dataset.mix){MIX=!MIX;render();return}
-    if(t.dataset.cpart){CPART=t.dataset.cpart;SLOT=null;render();$('#cprev').scrollIntoView({block:'start',behavior:'smooth'});return}
+    if(t.dataset.cpart){CPART=t.dataset.cpart;SLOT=null;render();const e=$('#cnow');e.style.scrollMarginTop=$('.pvwrap').offsetHeight+62+'px';e.scrollIntoView({block:'start',behavior:'smooth'});return}
   if(t.dataset.forget){MINE=[];SLOT=null;keepMine();render();return}
   if(t.dataset.cset!==undefined){SLOT=null;const m=p.box.more;if(m){cput(CPART,t.dataset.cset);touch();render()}return}
   if(t.dataset.creset){const m=p.box.more;if(confirm('Put every colour in '+doc.active+' back to the style\'s own?')){if(m)COLS.forEach(x=>cput(x[0],''));p.navStyle=0;touch();render()}return}

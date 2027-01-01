@@ -576,6 +576,7 @@ const CHECKS=[
  ['b-place','box',11,'Send a place to the box','From the first page of this app. A card comes up on the box: tap it and it sets off.'],
  ['g-resume','box',11,'A game carries on after the car\'s been off','Play for a few minutes and turn the car off without closing it. Next time, press Carry on.'],
  ['g-back','box',11,'Go back a few minutes in a game','In Games, hold your finger on the cover.'],
+ ['g-carry','box',11.7,'Carry on, then press Report','Play a game for 2 minutes. Press Home on the bottom bar, go back to Games, press Carry on, then Report. If it fails, say whether it didn\'t open or started from the beginning.'],
  ['b-match','box',10.9,'The bottom bar matches the nav bar','Nav bar: pick a shape (not Blades) and switch on Bottom bar made to match. Save.'],
  ['b-dials','box',10.9,'Climate dials on the box\'s Car page','Temperature, fan and Max defrost.'],
  ['s-link','sync',7.5,'SYNC and the box find each other by themselves','After the car or the hotspot has been off. Give it 30 seconds.'],
@@ -745,7 +746,7 @@ function saveStyle(name){const n=(name||'').replace(BAD,'').replace(/[|]/g,'').t
 const COLS=[['main','Main colour'],['glow','Glow'],['col_widget','Widgets: background'],['col_sel','Widgets: lit buttons'],['col_outline','Widgets: outline'],['col_top','Top bar: background'],['col_icons','Top bar: clock and icons'],['col_bar',"The box's bottom bar: background"],['col_buttons',"The box's bottom bar: buttons"],['col_nav',"SYNC's nav bar: background"],['col_navsel',"SYNC's nav bar: the page you're on"],['col_blade',"SYNC's Blades: background"],['col_bladesel',"SYNC's Blades: the page you're on"]];
 const CGROUPS=[['Everything',[['main','Main'],['glow','Glow']]],['Widgets',[['col_widget','Panel'],['col_sel','Lit'],['col_outline','Outline']]],['Top bar',[['col_top','Bar'],['col_icons','Clock']]],['Bottom bar, box',[['col_bar','Bar'],['col_buttons','Buttons']]],['Nav bar, SYNC',[['col_nav','Bar'],['col_navsel','Lit']]],['Blades, SYNC',[['col_blade','Blades'],['col_bladesel','Lit']]]];
 const QUICK=['#1a1d24','#000000','#0b1c3a','#3c424c','#e8001d','#ff7a1a','#2fe06a','#2f8fff','#8b5cff','#ffffff'];
-const APPVER='31 Dec, 3:55 pm',BUILD=202612311555;     // shown under the tiles. BUILD goes up with every update: a phone holding a lower one swaps itself over
+const APPVER='1 Jan, 12:20 pm',BUILD=202701011220;     // shown under the tiles. BUILD goes up with every update: a phone holding a lower one swaps itself over
 let CPART='main';
 const layOf=p=>p.fx.lay==null?1:p.fx.lay,setOf=p=>p.fx.set==null?6:p.fx.set;
 /** The colour picked for a part, '' = none: it follows something else (see follows). */

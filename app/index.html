@@ -573,6 +573,7 @@ function sendPlace(text){const old=$('#fit');if(old)old.remove();const o=documen
   try{const c=await caches.open('di-1'),r=await c.match('/shared');if(!r)return;const b=await r.blob();await c.delete('/shared');openTab(1);fitPhoto(b)}catch(e){}};setTimeout(go,50)}}
 // ---------- does it work? What's new, ticked off as it's tried. The answers go to Claude the way a fault report from the box does ----------
 const CHECKS=[
+ ['b-splash','box',12.3,'The box\'s start-up picture is gone','Update the box, then restart it twice. The second time, its moving start-up picture should be gone or only flash up. A still logo right at the start is normal.'],
  ['b-full2','box',12.2,'Full screen in a TV app','Open YouTube or another TV app and press the four corners on the bottom bar. No black strip should be left under it. Swipe up from the bottom when you want the bar. Next time it should open like that by itself.'],
  ['g-full','box',11.8,'Full screen in games','In a game, press the four corners on the bottom bar. Go Home, then start the game again from Games: it should fill the screen.'],
  ['g-find','box',11.9,'Find a game on the web','In Games, press Find games, open a site and download a game. A card along the bottom should say it\'s in. Press Add to Games, then play it.'],
@@ -744,7 +745,7 @@ function saveStyle(name){const n=(name||'').replace(BAD,'').replace(/[|]/g,'').t
 const COLS=[['main','Main colour'],['glow','Glow'],['col_widget','Widgets: background'],['col_sel','Widgets: lit buttons'],['col_outline','Widgets: outline'],['col_top','Top bar: background'],['col_icons','Top bar: clock and icons'],['col_bar',"The box's bottom bar: background"],['col_buttons',"The box's bottom bar: buttons"],['col_nav',"SYNC's nav bar: background"],['col_navsel',"SYNC's nav bar: the page you're on"],['col_blade',"SYNC's Blades: background"],['col_bladesel',"SYNC's Blades: the page you're on"]];
 const CGROUPS=[['Everything',[['main','Main'],['glow','Glow']]],['Widgets',[['col_widget','Panel'],['col_sel','Lit'],['col_outline','Outline']]],['Top bar',[['col_top','Bar'],['col_icons','Clock']]],['Bottom bar, box',[['col_bar','Bar'],['col_buttons','Buttons']]],['Nav bar, SYNC',[['col_nav','Bar'],['col_navsel','Lit']]],['Blades, SYNC',[['col_blade','Blades'],['col_bladesel','Lit']]]];
 const QUICK=['#1a1d24','#000000','#0b1c3a','#3c424c','#e8001d','#ff7a1a','#2fe06a','#2f8fff','#8b5cff','#ffffff'];
-const APPVER='2 Jan, 12:55 pm',BUILD=202701021255;     // shown under the tiles. BUILD goes up with every update: a phone holding a lower one swaps itself over
+const APPVER='2 Jan, 5:30 pm',BUILD=202701021730;     // shown under the tiles. BUILD goes up with every update: a phone holding a lower one swaps itself over
 let CPART='main';
 const layOf=p=>p.fx.lay==null?1:p.fx.lay,setOf=p=>p.fx.set==null?6:p.fx.set;
 /** The colour picked for a part, '' = none: it follows something else (see follows). */

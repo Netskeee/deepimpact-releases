@@ -2,10 +2,10 @@
   "apps": [
     {
       "package": "uk.deepimpact.launcher",
-      "versionCode": 149,
-      "versionName": "12.2",
-      "url": "https://raw.githubusercontent.com/Netskeee/deepimpact-releases/main/apk/DeepImpact-Launcher-12.2.apk",
-      "sha256": "ed518aa60517ecc718ce66f0e6900c3b51cceb73650a048d545d8bbaca111db2"
+      "versionCode": 150,
+      "versionName": "12.3",
+      "url": "https://raw.githubusercontent.com/Netskeee/deepimpact-releases/main/apk/DeepImpact-Launcher-12.3.apk",
+      "sha256": "e35e751c65e44edbae6f336aef418609056478745291897ed23347dd27a235d4"
     },
     {
       "package": "uk.deepimpact.files",
